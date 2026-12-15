@@ -8,6 +8,10 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+# Bun is the package manager (bun.lock); another tool's lockfile would drift from it
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
 .output
 .output-e2e
 stats.html
