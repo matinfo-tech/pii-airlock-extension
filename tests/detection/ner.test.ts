@@ -11,6 +11,7 @@ import {
   chunkText,
   CHUNK_CHARS,
   __setNerRunner,
+  resetNerState,
   type NerToken,
 } from '../../lib/detection/ner';
 import { REAL } from '../fixtures/ner-real';
@@ -147,5 +148,89 @@ describe('chunking', () => {
     expect(out).toHaveLength(1);
     expect(out[0]!.value).toBe('Anna Keller');
     expect(text.indexOf('Anna Keller')).toBe(out[0]!.start);
+  });
+});
+
+describe('window cache: the send finds what the typing pauses checked', () => {
+  /** A runner that records each window it is given, and how many run at once. */
+  function counting(delayMs = 0) {
+    const calls: string[] = [];
+    let active = 0;
+    let most = 0;
+    __setNerRunner(async (piece) => {
+      calls.push(piece);
+      most = Math.max(most, ++active);
+      await new Promise((r) => setTimeout(r, delayMs));
+      active--;
+      return [];
+    });
+    return { calls, most: () => most };
+  }
+  const paragraphs = (n: number, tag = 'p') =>
+    Array.from({ length: n }, (_, i) => `${tag}${i} ${'lorem ipsum dolor sit amet '.repeat(12)}`).join('\n');
+
+  it('the same text twice: each window runs once', async () => {
+    const r = counting();
+    const text = paragraphs(8);
+    await detectNer(text, 'en');
+    const first = r.calls.length;
+    expect(first).toBeGreaterThan(1);
+    await detectNer(text, 'en');
+    expect(r.calls.length).toBe(first);
+  });
+
+  it('text that grew at the end: only the new windows run', async () => {
+    const r = counting();
+    const text = paragraphs(8);
+    await detectNer(text, 'en');
+    const before = new Set(r.calls);
+    r.calls.length = 0;
+    await detectNer(`${text}\nand one more line about the plan`, 'en');
+    expect(r.calls.length).toBeGreaterThan(0);
+    expect(r.calls.length).toBeLessThan(before.size);
+    expect(r.calls.every((c) => !before.has(c))).toBe(true);
+  });
+
+  it('requests for the same text at once share one run per window', async () => {
+    const r = counting(5);
+    const text = paragraphs(6);
+    await Promise.all([detectNer(text, 'en'), detectNer(text, 'en'), detectNer(text, 'en')]);
+    expect(r.calls.length).toBe(new Set(r.calls).size);
+  });
+
+  it('one model call at a time', async () => {
+    const r = counting(5);
+    await Promise.all([detectNer(paragraphs(6, 'a'), 'en'), detectNer(paragraphs(6, 'b'), 'en')]);
+    expect(r.most()).toBe(1);
+  });
+
+  it('a failure is not kept: the next request runs again', async () => {
+    let fail = true;
+    let runs = 0;
+    __setNerRunner(async () => {
+      runs++;
+      if (fail) throw new Error('model load failed');
+      return [];
+    });
+    expect(await detectNer('Anna Keller called', 'en')).toEqual([]);
+    fail = false;
+    await detectNer('Anna Keller called', 'en');
+    expect(runs).toBe(2);
+  });
+
+  it('a reset forgets every result', async () => {
+    const r = counting();
+    await detectNer('Anna Keller called', 'en');
+    resetNerState();
+    await detectNer('Anna Keller called', 'en');
+    expect(r.calls.length).toBe(2);
+  });
+
+  it('windows end on line ends, so an edit early on leaves the later windows as they were', () => {
+    const text = paragraphs(12);
+    const edited = text.replace('p1 lorem', 'p1 quite a few more words lorem');
+    const before = new Set(chunkText(text).map(([, piece]) => piece));
+    const after = chunkText(edited).map(([, piece]) => piece);
+    expect(after.filter((piece) => before.has(piece)).length).toBeGreaterThanOrEqual(after.length - 2);
   });
 });

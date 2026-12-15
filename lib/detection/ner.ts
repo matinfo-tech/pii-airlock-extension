@@ -10,6 +10,11 @@
  * content script (offscreen document on Chrome MV3, background on Firefox).
  * Lazy-loaded on first call; the pipeline is cached for the worker lifetime.
  *
+ * The content script asks while the user pauses typing, then again at send. Each
+ * window of text is classified once: its result is kept (in memory, for the most
+ * recent windows) and a window already being classified is awaited, not run
+ * again, so the send usually finds every window done. Windows run one at a time.
+ *
  * Opt-in: the model is not packaged. It is downloaded by the user's explicit
  * choice (lib/ner-model.ts) and until then this layer is a silent no-op.
  * Invariant #3: text never leaves the device; see configureNerEnv.
@@ -73,6 +78,7 @@ let envConfigured = false;
 export function __setNerRunner(fn: NerRunner | null): void {
   injectedRunner = fn;
   runnerPromise = null;
+  windows.clear();
 }
 
 /**
@@ -182,7 +188,7 @@ export function mergeTokens(text: string, tokens: NerToken[]): NerEntity[] {
 export const CHUNK_CHARS = 1200;
 export const CHUNK_OVERLAP = 200;
 
-/** Split into overlapping windows on whitespace; returns [offset, slice] pairs. */
+/** Split into overlapping windows on line ends or spaces; returns [offset, slice] pairs. */
 export function chunkText(text: string): Array<[number, string]> {
   if (text.length <= CHUNK_CHARS) return [[0, text]];
   const chunks: Array<[number, string]> = [];
@@ -190,10 +196,12 @@ export function chunkText(text: string): Array<[number, string]> {
   while (start < text.length) {
     let end = Math.min(start + CHUNK_CHARS, text.length);
     if (end < text.length) {
-      const ws = text.lastIndexOf(' ', end);
+      // A line end first: windows that end on the same line end as before an edit
+      // are the same text again, and their results are reused (see windowEntities).
+      const half = start + CHUNK_CHARS / 2;
       const nl = text.lastIndexOf('\n', end);
-      const cut = Math.max(ws, nl);
-      if (cut > start + CHUNK_CHARS / 2) end = cut;
+      const cut = nl > half ? nl : text.lastIndexOf(' ', end);
+      if (cut > half) end = cut;
     }
     chunks.push([start, text.slice(start, end)]);
     if (end >= text.length) break;
@@ -205,26 +213,69 @@ export function chunkText(text: string): Array<[number, string]> {
   return chunks;
 }
 
+/** How many windows keep their result: ~300 KB of recent text, in memory only. */
+export const WINDOW_CACHE_SIZE = 256;
+/** Window text -> its entities (window offsets), most recently used last. */
+const windows = new Map<string, Promise<NerEntity[]>>();
+let queue: Promise<unknown> = Promise.resolve();
+
+/** One model call at a time: the typing pauses and the send share one runtime. */
+function serially<T>(fn: () => Promise<T>): Promise<T> {
+  const next = queue.then(fn, fn);
+  queue = next.catch(() => {});
+  return next;
+}
+
+/** The entities of one window: from the cache, from the call already running, or a new call. */
+function windowEntities(run: NerRunner, piece: string): Promise<NerEntity[]> {
+  const known = windows.get(piece);
+  if (known) {
+    windows.delete(piece); // most recently used goes last
+    windows.set(piece, known);
+    return known;
+  }
+  const found = serially(async () => mergeTokens(piece, await run(piece)));
+  windows.set(piece, found);
+  // A failure is not kept: the next request tries again.
+  found.catch(() => { if (windows.get(piece) === found) windows.delete(piece); });
+  while (windows.size > WINDOW_CACHE_SIZE) windows.delete(windows.keys().next().value!);
+  return found;
+}
+
 /** Last failure message, for diagnostics (never contains user text). */
 export let lastNerError: string | null = null;
 
 let installedAt = 0;
 let installed = false;
-/** Cheap gate so an un-downloaded model costs one cache lookup per few seconds. */
-async function modelInstalled(): Promise<boolean> {
-  if (installed) return true;
-  if (Date.now() - installedAt < 3000) return false;
-  installedAt = Date.now();
-  const { isInstalled } = await import('../ner-model');
-  installed = await isInstalled();
-  return installed;
+let installedCheck: Promise<boolean> | null = null;
+/**
+ * Cheap gate so an un-downloaded model costs one cache lookup per few seconds.
+ * Requests during a lookup share its answer: a send right after the composer's
+ * warm-up must not be told "not installed" while the warm-up is still looking.
+ */
+function modelInstalled(): Promise<boolean> {
+  if (installed) return Promise.resolve(true);
+  if (!installedCheck || Date.now() - installedAt >= 3000) {
+    installedAt = Date.now();
+    installedCheck = import('../ner-model')
+      .then(({ isInstalled }) => isInstalled())
+      .then((ok) => (installed = ok), () => false);
+  }
+  return installedCheck;
 }
 
 /** Forget the cached install state (after download or removal). */
 export function resetNerState(): void {
   installed = false;
   installedAt = 0;
+  installedCheck = null;
   runnerPromise = null;
+  windows.clear();
+}
+
+/** Whether this host can run the model: configured and installed, or a test runner. */
+export async function nerAvailable(): Promise<boolean> {
+  return injectedRunner !== null || (envConfigured && (await modelInstalled()));
 }
 
 /** Null when no runner is available (env not configured, no test injection). */
@@ -250,13 +301,14 @@ function getRunner(): Promise<NerRunner> | null {
 export async function detectNer(text: string, _lang: string): Promise<Detection[]> {
   if (!text.trim()) return [];
   try {
-    if (!injectedRunner && !(envConfigured && (await modelInstalled()))) return [];
+    if (!(await nerAvailable())) return [];
     const runner = getRunner();
     if (!runner) return []; // no model configured in this context — no-op
     const run = await runner;
     const out: Detection[] = [];
-    for (const [offset, piece] of chunkText(text)) {
-      for (const e of mergeTokens(piece, await run(piece))) {
+    const pending = chunkText(text).map(([offset, piece]) => [offset, windowEntities(run, piece)] as const);
+    for (const [offset, entities] of pending) {
+      for (const e of await entities) {
         const entityType = LABEL_MAP[e.entity_group];
         if (!entityType || e.score < MIN_SCORE) continue;
         const start = e.start + offset;

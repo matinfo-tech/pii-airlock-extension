@@ -3,10 +3,10 @@ import {
   isNerDetectRequest,
   type NerDetectResponse,
 } from '../lib/detection/ner-messages';
-import type { Detection } from '../lib/detection/types';
 import { MSG } from '../lib/messages';
 import { t } from '../lib/i18n';
 import { dayKey, masterKey } from '../lib/token-key';
+import { isInstalled } from '../lib/ner-model';
 
 /**
  * Minimal typing for the MV3 offscreen APIs (not in webextension-polyfill).
@@ -53,14 +53,14 @@ async function ensureOffscreen(): Promise<void> {
   return offscreenReady;
 }
 
-async function detectViaOffscreen(text: string, lang: string): Promise<Detection[]> {
+async function detectViaOffscreen(text: string, lang: string): Promise<NerDetectResponse> {
   await ensureOffscreen();
   const res = (await browser.runtime.sendMessage({
     type: NER_DETECT_OFFSCREEN,
     text,
     lang,
   })) as NerDetectResponse | undefined;
-  return res?.detections ?? [];
+  return { detections: res?.detections ?? [], installed: res?.installed === true };
 }
 
 /**
@@ -83,7 +83,7 @@ function ensureFrame(): Promise<void> {
 }
 let frameReady: Promise<void> | null = null;
 
-async function detect(text: string, lang: string): Promise<Detection[]> {
+async function detect(text: string, lang: string): Promise<NerDetectResponse> {
   if (hasOffscreen) return detectViaOffscreen(text, lang);
   await ensureFrame();
   const res = (await browser.runtime.sendMessage({
@@ -91,7 +91,7 @@ async function detect(text: string, lang: string): Promise<Detection[]> {
     text,
     lang,
   })) as NerDetectResponse | undefined;
-  return res?.detections ?? [];
+  return { detections: res?.detections ?? [], installed: res?.installed === true };
 }
 
 export default defineBackground(() => {
@@ -212,18 +212,28 @@ export default defineBackground(() => {
     return true;
   });
 
+  // Whether the names model is installed: the extension's own cache, read here
+  // without starting the offscreen document or loading the model.
+  browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if ((msg as { type?: string })?.type !== MSG.NER_STATUS) return false;
+    isInstalled().then(
+      (installed) => sendResponse({ installed }),
+      () => sendResponse({ installed: false }),
+    );
+    return true;
+  });
+
   // Layer 3 NER dispatch from content scripts. Always fail-open to [].
   browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!isNerDetectRequest(msg)) return false;
     void (async () => {
-      let detections: Detection[] = [];
+      let res: NerDetectResponse = { detections: [] };
       try {
-        detections = await detect(msg.text, msg.lang);
+        res = await detect(msg.text, msg.lang);
       } catch (e) {
         console.warn('[pii-airlock] names model request failed:', e);
-        detections = [];
       }
-      sendResponse({ detections } satisfies NerDetectResponse);
+      sendResponse(res satisfies NerDetectResponse);
     })();
     return true; // async sendResponse
   });

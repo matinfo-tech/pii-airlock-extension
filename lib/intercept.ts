@@ -27,6 +27,7 @@
 import type { ChatAdapter } from './adapters/types';
 import { composerScope, isTextControl, pasteReplace, setTextControl } from './adapters/dom';
 import { analyze } from './detection/engine';
+import { nerModelOn } from './detection/ner-client';
 import type { Detection, DetectionResult } from './detection/types';
 import { BrowserMapping } from './mapping';
 import { isActive, currentSettings, mustScrub } from './policy';
@@ -172,6 +173,9 @@ export class SendGuard {
   private scanQueued = false;
   private scanTimer: ReturnType<typeof setTimeout> | undefined;
   private liveEditable: HTMLElement | null = null;
+  /** The text a names-model pass is checking, if one runs; `modelScanAgain`: it changed since. */
+  private modelScanText: string | null = null;
+  private modelScanAgain = false;
 
   private _onKeydown = (e: KeyboardEvent) => this.handleKeydown(e);
   private _onClick = (e: MouseEvent) => this.handleClick(e);
@@ -430,10 +434,46 @@ export class SendGuard {
     }
     const r = await this.analyze(text, { skipNer: true, known: this.known() });
     if (seq !== this.scanSeq || r.error || this._busy || this.offChat()) return;
-    const state = this.chipState(r.detections);
+    this.renderChip(r.detections);
+    if (nerModelOn()) void this.modelScan(editable);
+  }
+
+  private renderChip(detections: Detection[]): void {
+    const state = this.chipState(detections);
     this.pendingItems = state.items.length;
     this.scanQueued = false;
     shield.render(state);
+  }
+
+  /**
+   * The same scan with the names model, once the fast one is shown: its names join
+   * the chip, and the send finds this text already checked (the model keeps results
+   * per window). One pass at a time, so a long typing session never queues stale
+   * texts ahead of the send: an edit during a pass asks for one more, on the text
+   * as it is then. A pass is shown while its text is still the composer's, even if
+   * a fast scan of that text was drawn meanwhile.
+   */
+  private async modelScan(editable: HTMLElement): Promise<void> {
+    const text = this.read(editable);
+    if (this.modelScanText !== null) {
+      if (text !== this.modelScanText) this.modelScanAgain = true;
+      return;
+    }
+    this.modelScanText = text;
+    try {
+      const nav = this.navSeq;
+      const r = await this.analyze(text, { known: this.known() });
+      const current = nav === this.navSeq && this.read(editable) === text;
+      if (!current || r.error || r.nerTimedOut || this._busy || this.offChat() || !isActive()) return;
+      this.renderChip(r.detections);
+    } finally {
+      this.modelScanText = null;
+      if (this.modelScanAgain) {
+        this.modelScanAgain = false;
+        const live = this.liveEditable;
+        if (live?.isConnected && !this.offChat()) void this.modelScan(live);
+      }
+    }
   }
 
   private chipState(detections: Detection[]) {

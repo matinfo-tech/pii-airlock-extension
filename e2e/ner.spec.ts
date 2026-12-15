@@ -51,17 +51,15 @@ test('opt-in: download is verified, then an unlisted name is scrubbed', async ({
 
   await h.setSettings(AUTO);
   await h.page.bringToFront();
-  await h.page.click('#prompt-textarea'); // focus warms the model
-  // wait until the model answers inside the 400 ms budget
-  await expect.poll(async () => {
-    h.sent.length = 0;
-    await h.page.keyboard.type(`please ask ${NAME} to call back`);
-    await h.page.keyboard.press('Enter');
-    await h.page.waitForTimeout(2500);
-    const ok = h.sent.length > 0 && !h.sent.join('').includes('Oluwaseun');
-    if (!ok) await h.page.keyboard.press('Control+A'), await h.page.keyboard.press('Delete');
-    return ok;
-  }, { timeout: 90_000, intervals: [1000] }).toBe(true);
+  // A fresh page: the model is installed but not loaded. The very first Enter
+  // waits for it ("Checking…") instead of sending with the short budget.
+  // fill() then Enter at once: no typing time for the model to load in.
+  await h.page.reload();
+  await h.page.waitForTimeout(1000); // the content script has asked whether it is installed
+  h.sent.length = 0;
+  await h.page.fill('#prompt-textarea', `please ask ${NAME} to call back`);
+  await h.page.press('#prompt-textarea', 'Enter');
+  await expect.poll(() => h.sent.length, { timeout: 60_000 }).toBeGreaterThan(0);
   expect(h.sent.join('')).toMatch(/<PERSON_\d+>/);
   expect(h.sent.join('')).not.toContain('Adeyemi');
 });

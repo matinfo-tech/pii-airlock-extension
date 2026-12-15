@@ -18,9 +18,10 @@
  *     - our document-capture listener blocks a page-level handler + the raw text
  */
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
-import { test, expect, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
+import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
 import type { ChatAdapter } from '../../lib/adapters/types';
 import { applySettings } from '../../lib/policy';
+import { setNerModelOn } from '../../lib/detection/ner-client';
 
 let SendGuard: typeof import('../../lib/intercept').SendGuard;
 const guards: Array<{ destroy(): void }> = [];
@@ -801,4 +802,94 @@ test('leaveChat when idle stays a no-op', () => {
   const g = guard(f.adapter) as InstanceType<typeof SendGuard>;
   g.leaveChat();
   g.leaveChat();
+});
+
+// --- the names model on the live chip (Phase 3, item 9) ----------------------
+
+describe('names model on the live chip', () => {
+  const NAME = 'Oluwaseun Adeyemi';
+  /** An engine whose model pass (no skipNer) finds NAME, after `delayMs`. */
+  function modelEngine(delayMs = 0) {
+    const calls = { fast: 0, model: 0, active: 0, most: 0, texts: [] as string[] };
+    const analyzeFn: typeof import('../../lib/detection/engine').analyze = async (text, o = {}) => {
+      if (o.skipNer) {
+        calls.fast++;
+        return { detections: [], topTier: null, decision: 'allow' };
+      }
+      calls.model++;
+      calls.texts.push(text);
+      calls.most = Math.max(calls.most, ++calls.active);
+      await new Promise((r) => setTimeout(r, delayMs));
+      calls.active--;
+      const start = text.indexOf(NAME);
+      const detections = start < 0 ? [] : [{
+        entityType: 'PERSON', start, end: start + NAME.length, score: 0.95, value: NAME, source: 'ner' as const,
+      }];
+      return { detections, topTier: detections.length ? 'high' : null, decision: detections.length ? 'auto_scrub' : 'allow' };
+    };
+    return { calls, analyzeFn };
+  }
+
+  async function watchChip(run: (items: () => string[]) => Promise<void>) {
+    const { shield } = await import('../../lib/ui/components');
+    const orig = shield.render.bind(shield);
+    let items: string[] = [];
+    shield.render = (state, keep) => { items = state.items.map((i) => i.value); return orig(state, keep); };
+    try {
+      await run(() => items);
+    } finally {
+      shield.render = orig;
+    }
+  }
+
+  afterEach(() => setNerModelOn(false));
+
+  test('with the model installed, its names join the chip after a pause', async () => {
+    setNerModelOn(true);
+    const f = makeFake(`please ask ${NAME} to call back`);
+    const { calls, analyzeFn } = modelEngine();
+    await watchChip(async (items) => {
+      guard(f.adapter, { analyze: analyzeFn });
+      f.composer.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 500));
+      await settle(5);
+      expect(calls.fast).toBe(1);
+      expect(calls.model).toBe(1);
+      expect(items()).toEqual([NAME]);
+    });
+  });
+
+  test('without the model, the chip makes no model pass', async () => {
+    const f = makeFake(`please ask ${NAME} to call back`);
+    const { calls, analyzeFn } = modelEngine();
+    await watchChip(async (items) => {
+      guard(f.adapter, { analyze: analyzeFn });
+      f.composer.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 500));
+      await settle(5);
+      expect(calls.model).toBe(0);
+      expect(items()).toEqual([]);
+    });
+  });
+
+  test('one model pass at a time; an edit meanwhile gets one more pass, on the new text', async () => {
+    setNerModelOn(true);
+    const f = makeFake('first draft');
+    const { calls, analyzeFn } = modelEngine(600);
+    await watchChip(async (items) => {
+      guard(f.adapter, { analyze: analyzeFn });
+      f.composer.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 450)); // first model pass running
+      for (const draft of ['second draft', `please ask ${NAME}`]) {
+        f.composer.textContent = draft;
+        f.composer.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+      await settle(5);
+      expect(calls.most).toBe(1);
+      expect(calls.texts).toEqual(['first draft', `please ask ${NAME}`]);
+      expect(items()).toEqual([NAME]);
+    });
+  });
 });

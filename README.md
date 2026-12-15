@@ -87,7 +87,7 @@ Also available: per-site off switch, "pause for 1 hour", allow/deny lists and pe
 | Location, organisation | `San Francisco, CA`, `Acme Corp` (flagged, not replaced by default) |
 | Date of birth | `DOB: 01/15/1985` (contextual only) |
 
-Names use two layers: a fast built-in English lexicon, and an optional on-device model (Options → "Better name detection") that is multilingual and catches unusual surnames and non-English first names. A name found once is replaced everywhere in the message: in other cases, alone as a surname, and as a folder in a path (`/home/johnson/`).
+Names use two layers: a fast built-in English lexicon, and an optional on-device model (Options → "Better name detection") that is multilingual and catches unusual surnames and non-English first names. With the model installed, it checks the text while you pause typing, its names show on the tab before you send, and a send waits for it ("Checking…") rather than going without it. A name found once is replaced everywhere in the message: in other cases, alone as a surname, and as a folder in a path (`/home/johnson/`).
 
 Values written to slip past the patterns are found too, and replaced as written: `jean [at] acme [dot] ch`, `jean%40acme.ch`, `sarah&#64;example.org`, zero-width or look-alike characters, fullwidth digits, spaced-out letters, dots between digit groups, decomposed accents, and a value hidden in base64.
 

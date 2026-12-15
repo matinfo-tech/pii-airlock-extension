@@ -1,9 +1,12 @@
 import { describe, it, expect, afterEach } from 'bun:test';
-import { detectNerRemote, setNerTransport } from '../../lib/detection/ner-client';
+import { NER_BUDGET_MS, detectNerRemote, nerModelOn, setNerModelOn, setNerTransport } from '../../lib/detection/ner-client';
 import { analyze } from '../../lib/detection/engine';
 import type { Detection } from '../../lib/detection/types';
 
-afterEach(() => setNerTransport(async () => []));
+afterEach(() => {
+  setNerTransport(async () => []);
+  setNerModelOn(false);
+});
 
 const person = (text: string): Detection => ({
   entityType: 'PERSON', start: 0, end: 4, score: 0.99, value: text.slice(0, 4), source: 'ner',
@@ -37,5 +40,23 @@ describe('NER time budget', () => {
     expect(Date.now() - t0).toBeLessThan(1500);
     expect(r.detections.some((d) => d.entityType === 'EMAIL_ADDRESS')).toBe(true);
     expect(r.nerTimedOut).toBe(true);
+  });
+});
+
+describe('an installed model is waited for', () => {
+  const slow = (ms: number) => () => new Promise<Detection[]>((res) => setTimeout(() => res([person('Anna')]), ms));
+
+  it('until the host says it is installed, a send waits the short budget', async () => {
+    expect(nerModelOn()).toBe(false);
+    setNerTransport(slow(NER_BUDGET_MS + 300));
+    expect((await detectNerRemote('Anna', 'en')).timedOut).toBe(true);
+  });
+
+  it('once installed, a send waits for its answer', async () => {
+    setNerModelOn(true);
+    setNerTransport(slow(NER_BUDGET_MS + 300));
+    const r = await detectNerRemote('Anna', 'en');
+    expect(r.timedOut).toBe(false);
+    expect(r.detections).toHaveLength(1);
   });
 });
