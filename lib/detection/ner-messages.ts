@@ -19,6 +19,8 @@ export interface NerDetectResponse {
   detections: Detection[];
   /** Why the names model produced nothing, if it failed. */
   error?: string;
+  /** The model is installed and this host can run it: a send then waits for it. */
+  installed?: boolean;
 }
 
 function hasType(msg: unknown, type: string): msg is NerDetectRequest {

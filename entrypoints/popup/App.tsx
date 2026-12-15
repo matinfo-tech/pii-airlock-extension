@@ -93,6 +93,8 @@ function App() {
   const clearAll = () => {
     setCount(0);
     void browser.storage.local.set({ scrubCount: 0 });
+    // The names model's results kept for recent text go too.
+    browser.runtime.sendMessage({ type: MSG.NER_RESET }).catch(() => {});
     // The master key of stable tokens goes too, before the tabs ask for a new one.
     void browser.storage.local
       .remove(["lists", MASTER_KEY])

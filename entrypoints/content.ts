@@ -2,7 +2,7 @@ import { resolveAdapter } from '../lib/adapters';
 import { SendGuard } from '../lib/intercept';
 import { applySettings, currentSettings, isActive } from '../lib/policy';
 import { setLists, type Lists } from '../lib/lists';
-import { setNerTransport, warmNer } from '../lib/detection/ner-client';
+import { setNerModelOn, setNerTransport, warmNer } from '../lib/detection/ner-client';
 import { NER_DETECT, type NerDetectResponse } from '../lib/detection/ner-messages';
 import { MSG } from '../lib/messages';
 import { BrowserMapping } from '../lib/mapping';
@@ -64,11 +64,23 @@ export default defineContentScript({
           text,
           lang,
         })) as NerDetectResponse | undefined;
+        // Every reply says whether the model is installed: from then on a send waits for it.
+        if (res) setNerModelOn(res.installed === true);
         return res?.detections ?? [];
       } catch {
         return [];
       }
     });
+
+    // Whether the names model is installed, known before it is loaded: a send made
+    // while it starts then waits for it ("Checking…") instead of going without it.
+    const askNerStatus = () => {
+      browser.runtime.sendMessage({ type: MSG.NER_STATUS }).then(
+        (res) => { if (res) setNerModelOn((res as { installed?: boolean }).installed === true); },
+        () => {},
+      );
+    };
+    askNerStatus();
 
     // Warm the names model when the user starts composing (not on page load),
     // so the first send does not hit a cold model. No-op if not installed.
@@ -78,6 +90,7 @@ export default defineContentScript({
       if (!t || !(t.isContentEditable || t.tagName === 'TEXTAREA')) return;
       if (Date.now() - lastWarm < 60_000) return;
       lastWarm = Date.now();
+      askNerStatus();
       warmNer();
     }, true);
 

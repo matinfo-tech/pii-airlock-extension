@@ -8,7 +8,7 @@
  */
 
 import * as nerMod from '../../lib/detection/ner';
-import { configureNerEnv, detectNer, resetNerState } from '../../lib/detection/ner';
+import { configureNerEnv, detectNer, nerAvailable, resetNerState } from '../../lib/detection/ner';
 import { MSG } from '../../lib/messages';
 import {
   isNerOffscreenRequest,
@@ -35,13 +35,19 @@ browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!isNerOffscreenRequest(msg)) return false;
   void (async () => {
     let detections: NerDetectResponse['detections'] = [];
+    let installed = false;
     try {
       await ensureConfigured();
       detections = await detectNer(msg.text, msg.lang);
+      installed = await nerAvailable();
     } catch {
       detections = []; // fail-open
     }
-    sendResponse({ detections, ...(nerMod.lastNerError ? { error: nerMod.lastNerError } : {}) } satisfies NerDetectResponse);
+    sendResponse({
+      detections,
+      installed,
+      ...(nerMod.lastNerError ? { error: nerMod.lastNerError } : {}),
+    } satisfies NerDetectResponse);
   })();
   return true; // async sendResponse
 });

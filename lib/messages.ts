@@ -16,4 +16,6 @@ export const MSG = {
   MAP_SAVE: 'PII_MAP_SAVE',
   /** content → background: today's key for stable tokens (token-key.ts). */
   TOKEN_KEY: 'PII_TOKEN_KEY',
+  /** content → background: is the names model installed? Answered from the cache, without loading it. */
+  NER_STATUS: 'pii-airlock:ner:status',
 } as const;

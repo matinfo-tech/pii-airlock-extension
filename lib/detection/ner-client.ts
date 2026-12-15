@@ -29,8 +29,26 @@ export function setNerTransport(fn: NerTransport): void {
   transport = fn;
 }
 
-/** How long a send may wait for the names model before regex+compromise decide alone. */
+/** How long a send waits for a names model not known to be installed. */
 export const NER_BUDGET_MS = 400;
+/**
+ * How long a send waits for the installed names model, with "Checking…" shown. The
+ * typing pauses have usually checked the text already, so the answer comes from its
+ * cache; this bounds a cold start or a stuck model.
+ */
+export const NER_WAIT_MS = 15_000;
+
+let modelOn = false;
+
+/** What the host said in its last reply: the model is installed. */
+export function setNerModelOn(on: boolean): void {
+  modelOn = on;
+}
+
+/** True once the host said the model is installed: sends wait for it, the chip shows its names. */
+export function nerModelOn(): boolean {
+  return modelOn;
+}
 
 export interface NerOutcome {
   detections: Detection[];
@@ -39,14 +57,16 @@ export interface NerOutcome {
 }
 
 /**
- * Ask the names model, but never block a send on it: after `budgetMs` the
- * caller proceeds with L1+L2 only. The request keeps running, so a model that
- * was still loading is warm for the next message. Never throws.
+ * Ask the names model, but never wait for it past `budgetMs`: then the caller
+ * proceeds with L1+L2 only, and says so. The budget is short until the host says
+ * the model is installed, then long enough for it to answer. The request keeps
+ * running, so a model that was still loading is warm for the next message. Never
+ * throws.
  */
 export async function detectNerRemote(
   text: string,
   lang: string,
-  budgetMs: number = NER_BUDGET_MS,
+  budgetMs: number = modelOn ? NER_WAIT_MS : NER_BUDGET_MS,
 ): Promise<NerOutcome> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<NerOutcome>((resolve) => {
