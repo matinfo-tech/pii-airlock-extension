@@ -1,6 +1,6 @@
 /**
  * Detection engine — combines Layer 1 (regex) + Layer 2 (NLP),
- * deduplicates overlapping spans, and returns a unified result.
+ * merges overlapping spans, and returns a unified result.
  *
  * Key invariant: if this throws, the caller (intercept.ts) must
  * treat the result as "block" in strict mode — never silent pass-through.
@@ -19,22 +19,33 @@ import { denyHits, dropAllowed } from '../lists';
 // ---------------------------------------------------------------------------
 
 /**
- * Remove overlapping detections, keeping the higher-score span.
- * When scores are equal, prefer the longer span.
- * Same algorithm as pii_scrub/engine.py::_dedupe_overlaps.
+ * One detection per group of overlapping spans, covering the whole group, in
+ * reading order.
+ *
+ * Keeping only one of two overlapping spans left the rest of the other in clear:
+ * a deny entry inside a name gave "Jean <CLIENT_1>". The type and score are those
+ * of the best-scored span, the longer one on a tie. Same rule as
+ * pii-airlock's `engine.py` `_dedupe_overlaps`.
  */
-function dedupeOverlaps(detections: Detection[]): Detection[] {
-  const sorted = [...detections].sort(
-    (a, b) => b.score - a.score || b.value.length - a.value.length,
-  );
-  const chosen: Detection[] = [];
-  for (const d of sorted) {
-    const overlaps = chosen.some(
-      (c) => !(d.end <= c.start || d.start >= c.end),
-    );
-    if (!overlaps) chosen.push(d);
+export function mergeOverlaps(text: string, detections: Detection[]): Detection[] {
+  const merged: Detection[] = [];
+  let group: Detection[] = [];
+  let groupEnd = 0;
+  const flush = () => {
+    const best = group.reduce((a, b) =>
+      b.score > a.score || (b.score === a.score && b.end - b.start > a.end - a.start) ? b : a);
+    const start = group[0]!.start;
+    merged.push({ ...best, start, end: groupEnd, value: text.slice(start, groupEnd) });
+    group = [];
+  };
+  for (const d of [...detections].sort((a, b) => a.start - b.start)) {
+    if (group.length && d.start >= groupEnd) flush();
+    if (!group.length) groupEnd = d.end;
+    group.push(d);
+    groupEnd = Math.max(groupEnd, d.end);
   }
-  return chosen;
+  if (group.length) flush();
+  return merged;
 }
 
 // ---------------------------------------------------------------------------
@@ -68,7 +79,7 @@ export async function analyze(
     ]);
 
     const all = dropAllowed(
-      dedupeOverlaps([...denyHits(text), ...regexHits, ...nlpHits, ...ner.detections]),
+      mergeOverlaps(text, [...denyHits(text), ...regexHits, ...nlpHits, ...ner.detections]),
     );
     const topTier = all.length > 0
       ? (all.map((d) => tierOf(d.entityType)).sort((a, b) =>

@@ -6,9 +6,12 @@
  * without depending on compromise.js internals.
  */
 
-import { describe, it, expect, beforeEach } from 'bun:test';
-import { analyze } from '../../lib/detection/engine';
-import { applySettings, DEFAULT_SETTINGS } from '../../lib/policy';
+import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { analyze, mergeOverlaps } from '../../lib/detection/engine';
+import type { Detection } from '../../lib/detection/types';
+import { setLists } from '../../lib/lists';
+import { BrowserMapping } from '../../lib/mapping';
+import { applySettings, DEFAULT_SETTINGS, mustScrub } from '../../lib/policy';
 
 // Reset policy before each test
 beforeEach(() => applySettings(DEFAULT_SETTINGS));
@@ -129,5 +132,40 @@ describe('analyze: per-entity overrides applied', () => {
     const r = await analyze('email alice@x.com', { skipNlp: true });
     // Only EMAIL found and it's overridden to allow → overall allow
     expect(r.decision).toBe('allow');
+  });
+});
+
+// ── overlapping spans are merged (A3 of the review) ──────────────────────────
+
+describe('mergeOverlaps', () => {
+  const d = (entityType: string, start: number, end: number, score: number): Detection =>
+    ({ entityType, start, end, score, value: '', source: 'regex' });
+  const text = 'Please write to Jean Dupont about the contract.';
+
+  it('a deny entry inside a name covers the whole name, with the best-scored type', () => {
+    const out = mergeOverlaps(text, [d('PERSON', 16, 27, 0.7), d('CLIENT', 21, 27, 1)]);
+    expect(out).toEqual([{ entityType: 'CLIENT', start: 16, end: 27, score: 1, value: 'Jean Dupont', source: 'regex' }]);
+  });
+
+  it('a chain of overlaps is one group; spans that only touch stay apart', () => {
+    const out = mergeOverlaps('abcdefghij', [d('A', 0, 3, 0.5), d('B', 2, 5, 0.6), d('C', 4, 6, 0.4), d('D', 6, 8, 0.9)]);
+    expect(out.map((x) => [x.entityType, x.start, x.end, x.value])).toEqual([['B', 0, 6, 'abcdef'], ['D', 6, 8, 'gh']]);
+  });
+
+  it('on a score tie the longer span names the group', () => {
+    const out = mergeOverlaps(text, [d('ORG', 16, 20, 0.8), d('PERSON', 16, 27, 0.8)]);
+    expect(out.map((x) => x.entityType)).toEqual(['PERSON']);
+  });
+});
+
+describe('analyze: a deny entry inside a detected name', () => {
+  afterEach(() => setLists(undefined));
+
+  it('leaves no part of the name in clear', async () => {
+    setLists({ allow: [], deny: [{ value: 'Dupont', type: 'CLIENT' }] });
+    const text = 'Please write to Jean Dupont about the contract.';
+    const r = await analyze(text, { skipNer: true });
+    const scrubbed = new BrowserMapping().scrub(text, r.detections.filter(mustScrub));
+    expect(scrubbed).toBe('Please write to <CLIENT_1> about the contract.');
   });
 });
