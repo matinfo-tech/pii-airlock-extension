@@ -13,6 +13,7 @@ import { detectNerRemote } from './ner-client';
 import { detectLanguage } from './lang';
 import { propagate } from './propagate';
 import { findDisguised } from './disguise';
+import { findColumns, settledByColumns } from './tables';
 import { compareRank, type Replaced } from './rank';
 import { getDecision, mustScrub, tierOf } from '../policy';
 import { denyHits, dropAllowed } from '../lists';
@@ -101,8 +102,17 @@ export async function analyze(
       ],
       (d) => replaced(d.entityType),
     );
+    // A column title types the cells below it ("Petit" under "Nom"), and is itself no
+    // name: the taggers' guesses there give way to what the table says.
+    const columns = findColumns(text);
+    const guessed = [...nlpHits, ...ner.detections].filter(
+      (d) => !settledByColumns(columns, text, d.start, d.end),
+    );
+    const cells: Detection[] = columns.names.map(([start, end]) => ({
+      entityType: 'PERSON', start, end, score: 0.9, value: text.slice(start, end), source: 'regex',
+    }));
     const found = dropAllowed(
-      mergeOverlaps(text, [...denyHits(text), ...regexHits, ...nlpHits, ...ner.detections, ...disguised], replaced),
+      mergeOverlaps(text, [...denyHits(text), ...regexHits, ...guessed, ...cells, ...disguised], replaced),
     );
     // Other mentions of what was found, and of values replaced in earlier messages.
     const more = propagate(text, found, options.known, replaced);

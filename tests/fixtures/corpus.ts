@@ -28,6 +28,9 @@ export const BENIGN: Case[] = [
   { text: 'We are doing a secret santa this year', pii: [] },
   { text: 'I asked Claude Code and Claude Sonnet to refactor it', pii: [], note: 'product names, not people' },
   { text: 'The site is built with Hugo Templates, we played Mario Kart after', pii: [] },
+  { text: '| Name | Description |\n|---|---|\n| Mercury | Fast cache |\n| Atlas | Maps |', pii: [], note: 'a table of things' },
+  { text: 'Call MARK_AS_READ when done, see Release_Notes_2024.pdf', pii: [], note: 'constants and file names' },
+  { text: 'DATABASE_URL=ecto://${DB_USER}:${DB_PASS}@db:5432/app_dev\nPORT=4000', pii: [], note: 'config line' },
   { text: 'password = os.environ["DB_PASS"] and apiKey = process.env.API_KEY', pii: [], note: 'code, not a value' },
   { text: 'secret = getSecret() // token: req.headers.authorization', pii: [] },
   { text: 'The password policy requires 12 characters', pii: [] },
@@ -86,6 +89,18 @@ export const POSITIVE: Case[] = [
   { text: 'Mme Dupont-Lachapelle a appelé hier', pii: [{ value: 'Dupont-Lachapelle', types: ['PERSON'] }] },
   { text: 'Please forward this to Dr. Okonkwo today', pii: [{ value: 'Okonkwo', types: ['PERSON'] }] },
   { text: 'Hans Müller wohnt in Berlin', pii: [{ value: 'Hans Müller', types: ['PERSON'] }] },
+  // names typed by a table, a form or a file name
+  {
+    text: 'Nom;Prénom;Ville\nBlanchard;Odile;Nantes\nCarrel;Rémi;Dijon',
+    pii: ['Blanchard', 'Odile', 'Carrel', 'Rémi'].map((value) => ({ value, types: ['PERSON'] })),
+  },
+  {
+    text: 'id,name,plan\n1,Okafor,pro\n2,Lindqvist,free',
+    pii: ['Okafor', 'Lindqvist'].map((value) => ({ value, types: ['PERSON'] })),
+    note: 'surnames alone under "name"',
+  },
+  { text: 'Nachname:\nBrandt\nVorname:\nUte', pii: ['Brandt', 'Ute'].map((value) => ({ value, types: ['PERSON'] })) },
+  { text: 'Here is Sophie_Laurent_CV.pdf for review', pii: [{ value: 'Sophie_Laurent', types: ['PERSON'] }] },
 ];
 
 export const CORPUS: Case[] = [...BENIGN, ...POSITIVE];

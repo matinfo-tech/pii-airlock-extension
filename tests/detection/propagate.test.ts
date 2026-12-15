@@ -70,6 +70,45 @@ describe('propagate', () => {
     expect(values(propagate(text, [], [['PERSON', 'jean dupont']]))).toEqual(['Dupont', 'DUPONT']);
     expect(values(propagate(text, [], [['PERSON', 'DUPONT']]))).toEqual(['Dupont', 'DUPONT']);
   });
+
+  it('finds a full name in capitals that the regex case folding misses (dotless ı)', () => {
+    const text = 'Işık Yılmaz joined. Contact: IŞIK YILMAZ, room 4.';
+    expect(values(propagate(text, [person(text, 'Işık Yılmaz')]))).toContain('IŞIK YILMAZ');
+  });
+
+  it('a later word in lower case only as a whole path segment', () => {
+    const text = "Jean Dupont's notes: /home/dupont/notes.md, C:\\Users\\dupont and ~/dupont. dupont is not.";
+    const found = propagate(text, [person(text, "Jean Dupont's")]);
+    expect(values(found)).toEqual(['dupont', 'dupont', 'dupont']);
+    expect(found.every((d) => '/\\'.includes(text[d.start - 1]!))).toBe(true);
+  });
+
+  it('not a file name or a word inside a segment', () => {
+    const text = 'Jean Dupont: see /srv/dupont.txt and /srv/dupontel/.';
+    expect(values(propagate(text, [person(text, 'Jean Dupont')]))).toEqual([]);
+  });
+
+  it('a very long value is found again without exhausting the stack', () => {
+    const v = 'k'.repeat(300_000);
+    const text = `${v} and ${v}`;
+    const found = propagate(text, [{ entityType: 'SECRET_KEY', start: 0, end: v.length, score: 0.9, value: v, source: 'regex' }]);
+    expect(found.map((d) => d.start)).toEqual([v.length + 5]);
+  });
+
+  it('many distinct values, each found again', () => {
+    const emails = Array.from({ length: 3000 }, (_, i) => `user${i}+x@example.com`);
+    const text = emails.join(' ') + '\n' + emails.join(', ');
+    const found: Detection[] = [];
+    let pos = 0;
+    for (const value of emails) {
+      const start = text.indexOf(value, pos);
+      found.push({ entityType: 'EMAIL_ADDRESS', start, end: start + value.length, score: 0.9, value, source: 'regex' });
+      pos = start + value.length;
+    }
+    const more = propagate(text, found);
+    expect(more.length).toBe(3000);
+    expect(more.every((d) => d.start > text.indexOf('\n'))).toBe(true);
+  });
 });
 
 describe('analyze + mapping: a name is replaced everywhere', () => {
