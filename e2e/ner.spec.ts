@@ -40,6 +40,9 @@ test('opt-in: download is verified, then an unlisted name is scrubbed', async ({
   const opts = await h.context.newPage();
   await opts.goto(`chrome-extension://${id}/options.html`);
   expect(hf).toEqual([]); // opening the page requests nothing
+  // Extension pages are cross-origin isolated (the model's threads need it), and the
+  // download below still works under it.
+  expect(await opts.evaluate(() => crossOriginIsolated)).toBe(true);
   await opts.getByRole('button', { name: /Download model/ }).click();
   await expect(opts.getByText(/Installed/)).toBeVisible({ timeout: 120_000 });
   expect(hf.length).toBe(4);

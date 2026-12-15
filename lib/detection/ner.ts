@@ -6,8 +6,10 @@
  * lexicon. The model reads grammatical context, not a name list, so it scores
  * PERSON spans ~0.9 — above compromise's 0.75 — and wins the overlap dedupe.
  *
- * Heavy: ~170 MB int8 model, ~150–300ms/message on WASM. Runs OUT of the
- * content script (offscreen document on Chrome MV3, background on Firefox).
+ * Heavy: ~170 MB int8 model. On WASM, a 1,200-character window takes about 0.7 s
+ * on one thread; Chrome's extension pages are cross-origin isolated (wxt.config.ts),
+ * so it runs on up to 4 threads there (about 0.2 s). Runs OUT of the content
+ * script (offscreen document on Chrome MV3, a hidden frame on Firefox).
  * Lazy-loaded on first call; the pipeline is cached for the worker lifetime.
  *
  * The content script asks while the user pauses typing, then again at send. Each
@@ -108,9 +110,21 @@ export async function configureNerEnv(wasm: { mjs: string; wasm: string }): Prom
   env.useWasmCache = false;
   if (env.backends?.onnx?.wasm) {
     env.backends.onnx.wasm.wasmPaths = wasm;
-    env.backends.onnx.wasm.numThreads = 1; // no cross-origin isolation in extensions
+    env.backends.onnx.wasm.numThreads = nerThreads(
+      (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated === true,
+      globalThis.navigator?.hardwareConcurrency ?? 1,
+    );
   }
   envConfigured = true;
+}
+
+/**
+ * Threads for the model: ONNX Runtime's own default, half the cores and at most 4,
+ * which leaves cores for the page. Threads share memory, so they need a cross-origin
+ * isolated page (Chrome); elsewhere (Firefox MV2) the model runs on one.
+ */
+export function nerThreads(isolated: boolean, cores: number): number {
+  return isolated ? Math.max(1, Math.min(4, Math.ceil(cores / 2))) : 1;
 }
 
 async function buildDefaultRunner(): Promise<NerRunner> {

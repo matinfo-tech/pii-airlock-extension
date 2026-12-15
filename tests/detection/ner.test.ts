@@ -12,6 +12,7 @@ import {
   CHUNK_CHARS,
   __setNerRunner,
   resetNerState,
+  nerThreads,
   type NerToken,
 } from '../../lib/detection/ner';
 import { REAL } from '../fixtures/ner-real';
@@ -232,5 +233,21 @@ describe('window cache: the send finds what the typing pauses checked', () => {
     const before = new Set(chunkText(text).map(([, piece]) => piece));
     const after = chunkText(edited).map(([, piece]) => piece);
     expect(after.filter((piece) => before.has(piece)).length).toBeGreaterThanOrEqual(after.length - 2);
+  });
+});
+
+describe('nerThreads', () => {
+  it('half the cores, at most 4, on a cross-origin isolated page', () => {
+    expect(nerThreads(true, 1)).toBe(1);
+    expect(nerThreads(true, 2)).toBe(1);
+    expect(nerThreads(true, 4)).toBe(2);
+    expect(nerThreads(true, 6)).toBe(3);
+    expect(nerThreads(true, 8)).toBe(4);
+    expect(nerThreads(true, 18)).toBe(4);
+  });
+
+  it('one thread without isolation (no shared memory), or with no core count', () => {
+    expect(nerThreads(false, 8)).toBe(1);
+    expect(nerThreads(true, 0)).toBe(1);
   });
 });
