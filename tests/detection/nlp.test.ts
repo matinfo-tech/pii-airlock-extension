@@ -74,6 +74,32 @@ describe('detectNlp: all occurrences detected', () => {
   });
 });
 
+// ── Product names (B1 of the review) ─────────────────────────────────────────
+
+describe('detectNlp: product names are not people', () => {
+  const people = async (text: string) =>
+    (await detectNlp(text, 'en')).filter((d) => d.entityType === 'PERSON').map((d) => d.value);
+
+  it.each([
+    'I use Claude Code daily.',
+    'Ask Claude Sonnet about it.',
+    'Claude Opus is good.',
+    'Built with Hugo Templates.',
+    'We played Mario Kart.',
+  ])('%s', async (text) => {
+    expect(await people(text)).toEqual([]);
+  });
+
+  it.each([
+    ['Jean Claude Dupont called.', 'Jean Claude Dupont'],
+    ['Frédéric Mistral wrote.', 'Frédéric Mistral'],
+    ['Claude Martin called.', 'Claude Martin'],
+    ['Max Weber wrote.', 'Max Weber'],
+  ])('a name with a word some products use stays a person: %s', async (text, name) => {
+    expect(await people(text)).toContain(name);
+  });
+});
+
 // ── Source tag ────────────────────────────────────────────────────────────────
 
 describe('detectNlp: source tag', () => {
