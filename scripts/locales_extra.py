@@ -137,6 +137,12 @@ ES = {
  'ent_DE_TAX_ID': 'ID fiscal alemán',
  'ent_DE_TAX_NUMBER': 'N.º fiscal alemán',
  'ent_IT_VAT_CODE': 'N.º de IVA italiano',
+ 'ent_IT_FISCAL_CODE': 'Código fiscal italiano',
+ 'ent_FR_VAT_CODE': 'N.º de IVA francés',
+ 'ent_FR_PASSPORT': 'N.º de pasaporte francés',
+ 'ent_UK_NHS': 'N.º NHS (Reino Unido)',
+ 'ent_ES_NIF': 'DNI/NIF',
+ 'ent_ES_NIE': 'NIE',
 }
 
 IT = {
@@ -274,6 +280,12 @@ IT = {
  'ent_DE_TAX_ID': 'ID fiscale tedesco',
  'ent_DE_TAX_NUMBER': 'N. fiscale tedesco',
  'ent_IT_VAT_CODE': 'Partita IVA italiana',
+ 'ent_IT_FISCAL_CODE': 'Codice fiscale',
+ 'ent_FR_VAT_CODE': 'Partita IVA francese',
+ 'ent_FR_PASSPORT': 'N. passaporto francese',
+ 'ent_UK_NHS': 'N. NHS (Regno Unito)',
+ 'ent_ES_NIF': 'DNI/NIF spagnolo',
+ 'ent_ES_NIE': 'NIE spagnolo',
 }
 
 EXTRA = {'es': ES, 'it': IT}

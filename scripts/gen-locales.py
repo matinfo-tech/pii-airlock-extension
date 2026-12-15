@@ -155,6 +155,12 @@ T = {
  'ent_DE_TAX_ID': ('German tax ID', 'N° fiscal allemand', 'Steuer-ID'),
  'ent_DE_TAX_NUMBER': ('German tax number', 'N° d’imposition allemand', 'Steuernummer'),
  'ent_IT_VAT_CODE': ('Italian VAT number', 'N° de TVA italien', 'Italienische USt-IdNr.'),
+ 'ent_IT_FISCAL_CODE': ('Italian tax code', 'Code fiscal italien', 'Ital. Steuernummer (Codice fiscale)'),
+ 'ent_FR_VAT_CODE': ('French VAT number', 'N° de TVA intracommunautaire (FR)', 'Franz. USt-IdNr.'),
+ 'ent_FR_PASSPORT': ('French passport number', 'N° de passeport (FR)', 'Franz. Reisepassnummer'),
+ 'ent_UK_NHS': ('UK NHS number', 'N° NHS (Royaume-Uni)', 'NHS-Nummer (UK)'),
+ 'ent_ES_NIF': ('Spanish DNI/NIF', 'DNI/NIF espagnol', 'Span. DNI/NIF'),
+ 'ent_ES_NIE': ('Spanish NIE', 'NIE espagnol', 'Span. NIE'),
 }
 
 root = pathlib.Path(__file__).resolve().parent.parent / 'public' / '_locales'

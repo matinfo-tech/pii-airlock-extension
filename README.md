@@ -79,10 +79,10 @@ Also available: per-site off switch, "pause for 1 hour", allow/deny lists and pe
 | Phone number | `+1 555 867-5309`, `+33 6 12 34 56 78`, `+41 79 367 45 67` |
 | Credit/debit card | `4111 1111 1111 1111` (Luhn validated) |
 | IBAN | `FR76 3000 6000 0112 3456 7890 189` |
-| National IDs | US SSN, FR NIR/SIRET/SIREN, CH AHV, DE tax IDs, IT VAT |
+| National IDs | US SSN, FR NIR/SIRET/SIREN/VAT/passport, CH AHV, DE tax IDs, IT VAT and codice fiscale, ES DNI/NIE, UK NHS (checksum or keyword) |
 | IP address | `192.168.1.1`, `2001:db8::1` |
 | Crypto address | `0x742d35Cc...`, `1A1zP1eP5...` |
-| Secrets | `Bearer eyJ...`, `sk-...`, `ghp_...`, `password: ...` |
+| Secrets | `Bearer eyJ...`, `Authorization: Basic ...`, `sk-...`, `ghp_...`, `npm_...`, `whsec_...`, private keys, a password in a URL, a value under a key such as `DB_PASSWORD=` or `AccountKey=` |
 | Person name | `Alice Johnson` |
 | Location, organisation | `San Francisco, CA`, `Acme Corp` (flagged, not replaced by default) |
 | Date of birth | `DOB: 01/15/1985` (contextual only) |
