@@ -11,7 +11,9 @@ import { detectRegex } from './regex';
 import { detectNlp } from './nlp';
 import { detectNerRemote } from './ner-client';
 import { detectLanguage } from './lang';
-import { getDecision, tierOf } from '../policy';
+import { propagate } from './propagate';
+import { compareRank, type Replaced } from './rank';
+import { getDecision, mustScrub, tierOf } from '../policy';
 import { denyHits, dropAllowed } from '../lists';
 
 // ---------------------------------------------------------------------------
@@ -24,16 +26,19 @@ import { denyHits, dropAllowed } from '../lists';
  *
  * Keeping only one of two overlapping spans left the rest of the other in clear:
  * a deny entry inside a name gave "Jean <CLIENT_1>". The type and score are those
- * of the best-scored span, the longer one on a tie. Same rule as
- * pii-airlock's `engine.py` `_dedupe_overlaps`.
+ * of the best-ranked span (see rank.ts: a replaced type first, then the score),
+ * the longer one on a tie. pii-airlock's `engine.py` `_dedupe_overlaps` has the
+ * same rule without `replaced`: it has no flag-only types by default.
  */
-export function mergeOverlaps(text: string, detections: Detection[]): Detection[] {
+export function mergeOverlaps(text: string, detections: Detection[], replaced?: Replaced): Detection[] {
   const merged: Detection[] = [];
   let group: Detection[] = [];
   let groupEnd = 0;
   const flush = () => {
-    const best = group.reduce((a, b) =>
-      b.score > a.score || (b.score === a.score && b.end - b.start > a.end - a.start) ? b : a);
+    const best = group.reduce((a, b) => {
+      const c = compareRank(b, a, replaced);
+      return c > 0 || (c === 0 && b.end - b.start > a.end - a.start) ? b : a;
+    });
     const start = group[0]!.start;
     merged.push({ ...best, start, end: groupEnd, value: text.slice(start, groupEnd) });
     group = [];
@@ -59,7 +64,12 @@ export function mergeOverlaps(text: string, detections: Detection[]): Detection[
  */
 export async function analyze(
   text: string,
-  options: { skipNlp?: boolean; skipNer?: boolean } = {},
+  options: {
+    skipNlp?: boolean;
+    skipNer?: boolean;
+    /** (entity, value) pairs replaced in earlier messages: found again here. */
+    known?: Iterable<readonly [string, string]>;
+  } = {},
 ): Promise<DetectionResult> {
   try {
     const lang = detectLanguage(text);
@@ -78,9 +88,13 @@ export async function analyze(
         : detectNerRemote(text, lang),
     ]);
 
-    const all = dropAllowed(
-      mergeOverlaps(text, [...denyHits(text), ...regexHits, ...nlpHits, ...ner.detections]),
+    const replaced: Replaced = (entityType) => mustScrub({ entityType } as Detection);
+    const found = dropAllowed(
+      mergeOverlaps(text, [...denyHits(text), ...regexHits, ...nlpHits, ...ner.detections], replaced),
     );
+    // Other mentions of what was found, and of values replaced in earlier messages.
+    const more = propagate(text, found, options.known, replaced);
+    const all = more.length ? dropAllowed(mergeOverlaps(text, [...found, ...more], replaced)) : found;
     const topTier = all.length > 0
       ? (all.map((d) => tierOf(d.entityType)).sort((a, b) =>
           tierRank(a) - tierRank(b),

@@ -16,6 +16,14 @@
 // accepted on the way back; lookup always uses the canonical `<…>` form.
 const TOKEN_RE = /<([A-Z][A-Z0-9_]*_\d+)>|\[([A-Z][A-Z0-9_]*_\d+)\]/g;
 
+/**
+ * Lookup key of a value. A person written "John Smith" and "JOHN SMITH" is one
+ * person: one token, restored with the first spelling seen. Other types (an
+ * email, an ID) keep their exact spelling.
+ */
+const keyOf = (type: string, value: string) =>
+  `${type}||${type === 'PERSON' ? value.toLowerCase() : value}`;
+
 export class BrowserMapping {
   private valueToToken = new Map<string, string>(); // "john@x.com" → "<EMAIL_ADDRESS_1>"
   private tokenToValue = new Map<string, string>(); // "<EMAIL_ADDRESS_1>" → "john@x.com"
@@ -26,7 +34,7 @@ export class BrowserMapping {
 
   /** Return existing token for (type, value), or mint a new one. */
   tokenFor(entityType: string, value: string): string {
-    const key = `${entityType}||${value}`;
+    const key = keyOf(entityType, value);
     const existing = this.valueToToken.get(key);
     if (existing !== undefined) return existing;
 
@@ -48,8 +56,8 @@ export class BrowserMapping {
   entries(): Array<[string, string, string]> {
     const out: Array<[string, string, string]> = [];
     for (const [key, token] of this.valueToToken) {
-      const i = key.indexOf('||');
-      out.push([key.slice(0, i), key.slice(i + 2), token]);
+      // The key may be lower-cased (PERSON): the value as first written is kept per token.
+      out.push([key.slice(0, key.indexOf('||')), this.tokenToValue.get(token)!, token]);
     }
     return out;
   }
@@ -57,7 +65,7 @@ export class BrowserMapping {
   /** Merge a saved snapshot. Tokens minted locally win; counters move past imports. */
   load(entries: Array<[string, string, string]>): void {
     for (const [type, value, token] of entries) {
-      const key = `${type}||${value}`;
+      const key = keyOf(type, value);
       if (this.valueToToken.has(key) || this.tokenToValue.has(token)) continue;
       this.valueToToken.set(key, token);
       this.tokenToValue.set(token, value);

@@ -107,6 +107,21 @@ test('A8: triple Enter sends once', async ({ h }) => {
   noRaw(h.sent);
 });
 
+test('a name replaced in one message is replaced in the next, also on its own', async ({ h }) => {
+  await h.setSettings(AUTO);
+  await type(h, 'Please call Jean Dupont tomorrow.');
+  await h.page.keyboard.press('Enter');
+  await expect.poll(() => h.sent.length, { timeout: 8000 }).toBe(1);
+  await h.page.waitForTimeout(800); // composer cleared, mapping saved
+
+  await type(h, 'Did Dupont answer? Tell jean dupont thanks.');
+  await h.page.keyboard.press('Enter');
+  await expect.poll(() => h.sent.length, { timeout: 8000 }).toBe(2);
+  for (const body of h.sent) expect(body.toLowerCase()).not.toContain('dupont');
+  const first = /<PERSON_\d+>/.exec(h.sent[0]!)![0];
+  expect(h.sent[1]).toContain(first); // "jean dupont": the same person, the same token
+});
+
 test('clean text still sends', async ({ h }) => {
   await type(h, 'hello there');
   await h.page.keyboard.press('Enter');
