@@ -46,6 +46,11 @@ const ISO3_MAP: Record<string, string> = {
   cmn: 'zh', zho: 'zh',
 };
 
+/**
+ * Only the codes above: cutting another to two letters made franc's guess "jav"
+ * (Javanese, common on short Latin text like "q=Jean Dupont&lang=fr") read as "ja",
+ * and "run" (Kirundi) as "ru", which switch the names layer off (nlp.ts).
+ */
 function iso3ToBcp47(code: string): string {
-  return ISO3_MAP[code] ?? code.slice(0, 2);
+  return ISO3_MAP[code] ?? code;
 }
