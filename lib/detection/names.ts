@@ -41,7 +41,32 @@ export function isFirstName(word: string): boolean {
   return FIRST_NAMES.has(nameKey(word));
 }
 
-const CAP_WORD = String.raw`\p{Lu}[\p{L}'’]+(?:-\p{Lu}[\p{L}'’]+)*`;
+/**
+ * Words that make a capitalised pair a product or a tool, never a person: "Claude
+ * Code", "Claude Sonnet", "Hugo Templates", "Mario Kart", "Docker Desktop". Like
+ * pii-airlock's `structure.py` `TECH_WORDS`, but leaving out the words that are also
+ * names (Swift, Rust, Ruby, Shell, Cursor, Claude, Mistral, Max), so "Taylor Swift"
+ * and "Jean Claude Dupont" stay people.
+ */
+const PRODUCT_WORDS: ReadonlySet<string> = new Set(
+  `code sonnet opus haiku gpt chatgpt gemini copilot llama
+  studio template templates kart pro plus mini cloud desktop app apps api sdk cli
+  docs server enterprise edition beta toolkit framework plugin extension browser engine
+  docker git github gitlab python javascript typescript java kotlin react vue angular
+  node nodejs linux windows macos ubuntu android ios xcode vscode chrome chromium firefox
+  safari postgres mysql redis kubernetes terraform npm yarn bun vite webpack json yaml
+  html css sql http https aws azure`.split(/\s+/).filter(Boolean),
+);
+
+/**
+ * True if a word after the first one is a product word ("Claude Code"). The first word
+ * is not checked: "Claude Martin" is a person, and so is "Max Weber".
+ */
+export function isProductName(term: string): boolean {
+  return term.split(/\s+/).slice(1).some((w) => PRODUCT_WORDS.has(nameKey(w)));
+}
+
+const CAP_WORD =String.raw`\p{Lu}[\p{L}'’]+(?:-\p{Lu}[\p{L}'’]+)*`;
 /** "Jean Dupont", "Marie-Claire Le Fèvre" style pairs: capitalised first name + 1-2 capitalised words. */
 export const NAME_PAIR_RE = new RegExp(
   String.raw`(?<![\p{L}\p{N}])(${CAP_WORD})(?: (?:(?:de|du|von|van|der|le|la|di|da|del) )?${CAP_WORD}){1,2}(?![\p{L}\p{N}])`,

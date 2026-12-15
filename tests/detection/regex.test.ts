@@ -160,6 +160,27 @@ describe('SECRET_KEY', () => {
   it('detects password field', () => {
     expect(hasType('password: s3cr3tP@ssw0rd!', 'SECRET_KEY')).toBe(true);
   });
+
+  // B2 of the review: code under a secret key names where the value comes from.
+  it.each([
+    'password = os.environ["DB_PASS"]',
+    'token: req.headers.authorization',
+    'apiKey = process.env.API_KEY',
+    'password: undefined',
+    'secret = getSecret()',
+    'password=$DB_PASSWORD_VALUE',
+    'password: ${DB_PASSWORD}',
+  ])('code is not a secret: %s', (text) => {
+    expect(hasType(text, 'SECRET_KEY')).toBe(false);
+  });
+
+  it.each([
+    'password: ${DB_PASSWORD:-hunter22x}', // a default value is a value
+    'password=Kx9(q!Zr7', // a bracket alone does not make code
+    'api_key=Summer.Time2024', // a dotted value with digits is not a path
+  ])('a value that only looks like code is still a secret: %s', (text) => {
+    expect(hasType(text, 'SECRET_KEY')).toBe(true);
+  });
 });
 
 // ── Date of birth ─────────────────────────────────────────────────────────────

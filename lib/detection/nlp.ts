@@ -11,7 +11,7 @@
 
 import type { Detection } from './types';
 import nlp from 'compromise';
-import { NAME_PAIR_RE, TITLE_NAME_RE, isFirstName } from './names';
+import { NAME_PAIR_RE, TITLE_NAME_RE, isFirstName, isProductName } from './names';
 
 /**
  * Languages whose script compromise cannot tokenise — NLP produces only noise,
@@ -72,6 +72,8 @@ export async function detectNlp(text: string, lang: string): Promise<Detection[]
         // PERSON is left ungated — compromise's people tagger is conservative,
         // and lowercase first names ("marie") are still real PII we must catch.
         if (requireUppercase && !startsUppercase(term)) return;
+        const product = isProductName(term); // "Claude Code": never a person
+        if (entityType === 'PERSON' && product) return;
         if (seenTerms.has(`${entityType}|${term}`)) return;
         seenTerms.add(`${entityType}|${term}`);
         // Find ALL occurrences, on word boundaries: indexOf would also hit the
@@ -85,7 +87,7 @@ export async function detectNlp(text: string, lang: string): Promise<Detection[]
           // compromise tags some "First Last" names as ORG. A known first name
           // in front means it is a person.
           const asType =
-            entityType === 'ORG' && isFirstName(term.split(/[\s-]/)[0]!) && /\s/.test(term)
+            entityType === 'ORG' && !product && isFirstName(term.split(/[\s-]/)[0]!) && /\s/.test(term)
               ? 'PERSON'
               : entityType;
           results.push({
@@ -110,7 +112,7 @@ export async function detectNlp(text: string, lang: string): Promise<Detection[]
     // "Jean Dupont": compromise's people tagger misses names outside its
     // lexicon. A listed first name followed by capitalised word(s) is a person.
     for (const m of text.matchAll(NAME_PAIR_RE)) {
-      if (isFirstName(m[1]!)) {
+      if (isFirstName(m[1]!) && !isProductName(m[0])) {
         results.push({
           entityType: 'PERSON',
           start: m.index!,

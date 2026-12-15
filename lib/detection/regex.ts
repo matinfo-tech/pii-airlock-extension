@@ -96,12 +96,29 @@ function shannon(s: string): number {
   return h;
 }
 
-/** A value after `password=` etc. Reject placeholders and degenerate strings. */
+/**
+ * Code, not a value: a call (`getSecret()`), an index (`os.environ["…"]`, cut at the
+ * quote), an attribute path without digits (`process.env.API_KEY`), a variable
+ * reference (`$DB_PASS`, `${DB_PASS}`; `${DB_PASS:-hunter2}` holds a default, so it
+ * stays a secret), or a type or empty value (`undefined`). As pii-airlock's
+ * `recognizers.py` `_CODE`, `_NOT_VALUES` and `_variable_reference`, but narrower: a
+ * generated password can hold `(` or `[`, so only these whole shapes count.
+ */
+const CODE_VALUE = [
+  /^[A-Za-z_$][\w$.]*\(.*\)$/, // call
+  /^[A-Za-z_$][\w$.]*\[(?:.*\])?$/, // index
+  /^[A-Za-z_$][A-Za-z_$]*(?:\.[A-Za-z_$][A-Za-z_$]*)+$/, // attribute path
+  /^\$[A-Z_][A-Z0-9_]*$|^\$\{[A-Za-z_]\w*\}$/, // variable reference
+  /^(?:undefined|null|none|nil|true|false|boolean|string|object|optional|required|hidden)$/i,
+];
+
+/** A value after `password=` etc. Reject placeholders, code and degenerate strings. */
 function plausibleSecretValue(v: string): boolean {
   if (v.length < 8) return false;
-  if (/^(?:x+|\*+|\.+|-+|_+|<[^>]*>|\$\{[^}]*\}|\{\{[^}]*\}\}|your[_-].*|example.*|changeme|placeholder.*)$/i.test(v)) {
+  if (/^(?:x+|\*+|\.+|-+|_+|<[^>]*>|\{\{[^}]*\}\}|your[_-].*|example.*|changeme|placeholder.*)$/i.test(v)) {
     return false;
   }
+  if (CODE_VALUE.some((re) => re.test(v))) return false;
   return shannon(v) >= 2.0;
 }
 
