@@ -153,7 +153,9 @@ bun install
 bun run dev            # Chrome with HMR (dev:firefox, dev:edge also exist)
 bun run build          # Chrome → .output/chrome-mv3/ (build:firefox, build:edge, build:all)
 bun run compile        # type-check
-bun test tests         # unit tests
+bun test tests         # unit tests, with the detection gates
+bun run eval -v        # detection on pii-airlock's labeled corpora: every miss and extra
+bun run eval:sync      # refresh those corpora from a pii-airlock checkout (default ../pii-airlock)
 bun run e2e            # real-browser tests (Playwright)
 bun run zip            # package for store submission (zip:firefox, zip:edge, zip:all)
 ```
