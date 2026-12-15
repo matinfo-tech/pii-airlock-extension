@@ -12,6 +12,7 @@ import { detectNlp } from './nlp';
 import { detectNerRemote } from './ner-client';
 import { detectLanguage } from './lang';
 import { propagate } from './propagate';
+import { findDisguised } from './disguise';
 import { compareRank, type Replaced } from './rank';
 import { getDecision, mustScrub, tierOf } from '../policy';
 import { denyHits, dropAllowed } from '../lists';
@@ -89,8 +90,19 @@ export async function analyze(
     ]);
 
     const replaced: Replaced = (entityType) => mustScrub({ entityType } as Detection);
+    // Personal data disguised to slip past the patterns ("[at]", zero-width spaces,
+    // look-alike letters, escapes, base64): the same layers, on a cleaned copy.
+    const disguised = await findDisguised(
+      text,
+      async (clean) => [
+        ...denyHits(clean),
+        ...detectRegex(clean, lang),
+        ...(options.skipNlp ? [] : await detectNlp(clean, lang)),
+      ],
+      (d) => replaced(d.entityType),
+    );
     const found = dropAllowed(
-      mergeOverlaps(text, [...denyHits(text), ...regexHits, ...nlpHits, ...ner.detections], replaced),
+      mergeOverlaps(text, [...denyHits(text), ...regexHits, ...nlpHits, ...ner.detections, ...disguised], replaced),
     );
     // Other mentions of what was found, and of values replaced in earlier messages.
     const more = propagate(text, found, options.known, replaced);

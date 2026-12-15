@@ -89,6 +89,8 @@ Also available: per-site off switch, "pause for 1 hour", allow/deny lists and pe
 
 Names use two layers: a fast built-in English lexicon, and an optional on-device model (Options → "Better name detection") that is multilingual and catches unusual surnames and non-English first names.
 
+Values written to slip past the patterns are found too, and replaced as written: `jean [at] acme [dot] ch`, `jean%40acme.ch`, `sarah&#64;example.org`, zero-width or look-alike characters, fullwidth digits, spaced-out letters, dots between digit groups, decomposed accents, and a value hidden in base64.
+
 ---
 
 ## Languages

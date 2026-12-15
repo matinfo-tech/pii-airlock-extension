@@ -38,7 +38,7 @@ function luhn(num: string): boolean {
 
 /** ISO 13616: move first 4 chars to the end, letters → 10..35, mod 97 == 1. */
 function validIban(match: string): boolean {
-  const raw = match.replace(/\s/g, '').toUpperCase();
+  const raw = match.replace(/[\s-]/g, '').toUpperCase();
   if (raw.length < 15 || raw.length > 34) return false;
   const moved = raw.slice(4) + raw.slice(0, 4);
   let rem = 0;
@@ -208,6 +208,14 @@ const RULES: Rule[] = [
   {
     entity: 'IBAN_CODE',
     re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/gd,
+    score: 0.95,
+    validate: validIban,
+  },
+  // Typed in lower case or with dashes ("ch93 0076 2011…", "DE89-3704-0044-…"). Only
+  // with separators: an unbroken lower-case run is a hash, and 1 in 97 passes the check.
+  {
+    entity: 'IBAN_CODE',
+    re: /(?<![\w-])[A-Za-z]{2}\d{2}(?:[ -][A-Za-z0-9]{4}){2,7}(?:[ -][A-Za-z0-9]{1,3})?(?![\w-])/gd,
     score: 0.95,
     validate: validIban,
   },
