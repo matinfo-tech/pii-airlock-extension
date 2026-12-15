@@ -396,6 +396,11 @@ export class SendGuard {
     this.scanTimer = setTimeout(() => void this.scan(editable), 350);
   }
 
+  /** (entity, value) pairs replaced in this tab's earlier messages: found again in new ones. */
+  private known(): Array<[string, string]> {
+    return this.mapping.entries().map(([type, value]) => [type, value]);
+  }
+
   private keyOf = (d: Pick<Detection, 'entityType' | 'value'>) => `${d.entityType}|${d.value.toLowerCase()}`;
 
   private toItem(d: Detection, token?: string): PanelItem {
@@ -423,7 +428,7 @@ export class SendGuard {
       this.pendingItems = 0; this.scanQueued = false;
       this.excluded.clear(); shield.render({ items: [], notices: [], mode: 'auto', paused: false }); return;
     }
-    const r = await this.analyze(text, { skipNer: true });
+    const r = await this.analyze(text, { skipNer: true, known: this.known() });
     if (seq !== this.scanSeq || r.error || this._busy || this.offChat()) return;
     const state = this.chipState(r.detections);
     this.pendingItems = state.items.length;
@@ -492,7 +497,7 @@ export class SendGuard {
       const checking = setTimeout(() => shield.setChecking(true), 150);
       let result: DetectionResult;
       try {
-        result = await this.analyze(text);
+        result = await this.analyze(text, { known: this.known() });
       } finally {
         clearTimeout(checking);
         shield.setChecking(false);
@@ -630,7 +635,7 @@ export class SendGuard {
   private async scrubInPlaceInner(editable: HTMLElement, epoch: number): Promise<void> {
     for (let i = 0; i < MAX_RETRIES; i++) {
       const text = this.read(editable);
-      const r = await this.analyze(text);
+      const r = await this.analyze(text, { known: this.known() });
       if (this.stale(epoch) || r.error) return;
       if (this.read(editable) !== text) continue;
       const toScrub = r.detections.filter(mustScrub).filter((d) => !this.excluded.has(this.keyOf(d)));

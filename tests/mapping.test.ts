@@ -171,4 +171,27 @@ describe('BrowserMapping', () => {
       expect(n).toBe(2);
     });
   });
+
+  // ── one person, one token (review item A7) ────────────────────────────────
+
+  describe('case variants of a name', () => {
+    it('give one token, restored with the first spelling', () => {
+      const t = m.tokenFor('PERSON', 'John Smith');
+      expect(m.tokenFor('PERSON', 'JOHN SMITH')).toBe(t);
+      expect(m.tokenFor('PERSON', 'john smith')).toBe(t);
+      expect(m.restore(`Dear ${t}`)).toBe('Dear John Smith');
+    });
+
+    it('keep the first spelling through entries() and load()', () => {
+      m.tokenFor('PERSON', 'John Smith');
+      const copy = new BrowserMapping();
+      copy.load(m.entries());
+      expect(m.entries()).toEqual([['PERSON', 'John Smith', '<PERSON_1>']]);
+      expect(copy.tokenFor('PERSON', 'JOHN SMITH')).toBe('<PERSON_1>');
+    });
+
+    it('other types keep their exact spelling', () => {
+      expect(m.tokenFor('EMAIL_ADDRESS', 'A@b.com')).not.toBe(m.tokenFor('EMAIL_ADDRESS', 'a@b.com'));
+    });
+  });
 });

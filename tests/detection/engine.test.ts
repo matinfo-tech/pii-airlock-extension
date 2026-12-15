@@ -156,6 +156,13 @@ describe('mergeOverlaps', () => {
     const out = mergeOverlaps(text, [d('ORG', 16, 20, 0.8), d('PERSON', 16, 27, 0.8)]);
     expect(out.map((x) => x.entityType)).toEqual(['PERSON']);
   });
+
+  it('a type the policy replaces outranks a better-scored type it only flags (fail closed)', () => {
+    const found = [d('PERSON', 16, 27, 0.75), d('ORG', 21, 27, 0.9)];
+    expect(mergeOverlaps(text, found).map((x) => x.entityType)).toEqual(['ORG']);
+    const out = mergeOverlaps(text, found, (entityType) => mustScrub({ entityType } as Detection));
+    expect(out.map((x) => [x.entityType, x.start, x.end])).toEqual([['PERSON', 16, 27]]);
+  });
 });
 
 describe('analyze: a deny entry inside a detected name', () => {
