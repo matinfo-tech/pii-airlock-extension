@@ -3,6 +3,7 @@ import { MSG } from "~/lib/messages";
 import { t } from "~/lib/i18n";
 import type { Mode } from "~/lib/policy";
 import { isInstalled } from "~/lib/ner-model";
+import { MASTER_KEY } from "~/lib/token-key";
 import "./App.css";
 
 interface TabStatus {
@@ -92,12 +93,16 @@ function App() {
   const clearAll = () => {
     setCount(0);
     void browser.storage.local.set({ scrubCount: 0 });
-    void browser.storage.local.remove("lists");
-    browser.tabs.query({}).then((tabs) =>
-      tabs.forEach((tb) => {
-        if (tb.id) browser.tabs.sendMessage(tb.id, { type: MSG.PANIC_CLEAR }).catch(() => {});
-      }),
-    );
+    // The master key of stable tokens goes too, before the tabs ask for a new one.
+    void browser.storage.local
+      .remove(["lists", MASTER_KEY])
+      .catch(() => {})
+      .then(() => browser.tabs.query({}))
+      .then((tabs) =>
+        tabs.forEach((tb) => {
+          if (tb.id) browser.tabs.sendMessage(tb.id, { type: MSG.PANIC_CLEAR }).catch(() => {});
+        }),
+      );
     setCleared(true);
     setTimeout(() => setCleared(false), 2000);
   };

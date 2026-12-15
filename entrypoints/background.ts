@@ -6,6 +6,7 @@ import {
 import type { Detection } from '../lib/detection/types';
 import { MSG } from '../lib/messages';
 import { t } from '../lib/i18n';
+import { dayKey, masterKey } from '../lib/token-key';
 
 /**
  * Minimal typing for the MV3 offscreen APIs (not in webextension-polyfill).
@@ -163,7 +164,7 @@ export default defineBackground(() => {
   });
 
   // Token mapping per tab in storage.session (RAM only, gone when the browser
-  // closes), so a reload keeps `<PERSON_1>` meaning the same person. Unavailable
+  // closes), so a reload still shows the real values in the answers. Unavailable
   // session storage degrades to the page's own memory.
   const mapKey = (tabId: number) => `map:${tabId}`;
   type SessionArea = {
@@ -195,6 +196,20 @@ export default defineBackground(() => {
   });
   browser.tabs.onRemoved.addListener((tabId) => {
     void session()?.remove(mapKey(tabId)).catch(() => {});
+  });
+
+  // Today's key for stable tokens. Only the background reads or creates the master
+  // key, one request at a time, so tabs opened together never create two.
+  let keyQueue: Promise<unknown> = Promise.resolve();
+  browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if ((msg as { type?: string })?.type !== MSG.TOKEN_KEY || !sender.tab) return false;
+    const next = keyQueue.then(() => masterKey(browser.storage.local));
+    keyQueue = next.catch(() => {});
+    next.then(
+      (master) => sendResponse({ key: [...dayKey(master)] }),
+      () => sendResponse({}),
+    );
+    return true;
   });
 
   // Layer 3 NER dispatch from content scripts. Always fail-open to [].

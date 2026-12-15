@@ -33,7 +33,7 @@ test('a streamed reply shows the real value while only the token was sent', asyn
   for (const body of h.sent) expect(body).not.toContain(EMAIL);
 });
 
-test('the mapping survives a reload: same token, still restored, numbering continues', async ({ h }) => {
+test('the mapping survives a reload: same token, still restored, a new value gets a new token', async ({ h }) => {
   await h.page.click('#prompt-textarea');
   await h.page.keyboard.type(`mail me at ${EMAIL} please`);
   await h.page.keyboard.press('Enter');
@@ -52,7 +52,29 @@ test('the mapping survives a reload: same token, still restored, numbering conti
   await h.page.keyboard.type('and also bob.lee@example.org');
   await h.page.keyboard.press('Enter');
   await expect.poll(() => h.sent.length, { timeout: 8000 }).toBe(2);
-  expect(h.sent[1]).toMatch(/<EMAIL_ADDRESS_2>/);
+  const second = /<EMAIL_ADDRESS_\d+>/.exec(h.sent[1]!)![0];
+  expect(second).not.toBe(token);
+});
+
+test('after a browser restart, a new value never takes an old token (A5)', async ({ h }) => {
+  const send = async (text: string, n: number) => {
+    await h.page.click('#prompt-textarea');
+    await h.page.keyboard.type(text);
+    await h.page.keyboard.press('Enter');
+    await expect.poll(() => h.sent.length, { timeout: 8000 }).toBe(n);
+    return /<EMAIL_ADDRESS_\d+>/.exec(h.sent[n - 1]!)![0];
+  };
+  const jane = await send(`mail ${EMAIL} please`, 1);
+  await h.page.waitForTimeout(800); // background save
+
+  // A restart drops session storage: the saved mapping is gone, the key is not.
+  await h.restartSession();
+
+  // Numbered tokens restarted at _1 here: the old conversation's placeholder for Jane
+  // would now mean Bob, to the model and in the answers shown on screen.
+  expect(await send('and bob.lee@example.org', 2)).not.toBe(jane);
+  expect(await send(`again ${EMAIL}`, 3)).toBe(jane);
+  for (const body of h.sent) expect(body).not.toContain(EMAIL);
 });
 
 test('text in the composer is never rewritten', async ({ h }) => {

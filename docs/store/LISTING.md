@@ -21,7 +21,7 @@ PII Airlock checks what you type in an AI chat and replaces personal data with p
 
 How it works
 - Type or paste a message. A small chip near the message box shows how many items will be replaced.
-- Press Enter or the send button. Emails, phone numbers, card numbers, IBANs, national IDs, IP addresses, crypto addresses, secrets and names are replaced with placeholders such as <EMAIL_ADDRESS_1>.
+- Press Enter or the send button. Emails, phone numbers, card numbers, IBANs, national IDs, IP addresses, crypto addresses, secrets and names are replaced with placeholders such as <EMAIL_ADDRESS_482913>.
 - The chat's answer is shown with your real values put back, for display only.
 - If the check fails for any reason, the message is not sent. You can edit it or explicitly send it unchecked.
 
@@ -51,7 +51,7 @@ Interface languages: English, French, German, Spanish, Italian.
 Detect personal data in messages typed into supported AI chat sites and replace it with placeholders before the message is sent.
 
 ## Chrome: permission justifications
-- storage: keeps the user's settings, allow/deny lists and the per-tab placeholder mapping (session storage, RAM only).
+- storage: keeps the user's settings, allow/deny lists, the per-tab placeholder mapping (session storage, RAM only) and a random key that keeps placeholders stable (local storage, no personal data).
 - scripting: injects the extension's own packaged content script into already-open tabs of the supported chat sites after install/update, so protection starts without a reload. Never used on other sites, never runs remote code.
 - offscreen: hosts the optional on-device names model in an offscreen document so it never runs in the page or blocks it.
 - Host permissions (chatgpt.com, chat.openai.com, claude.ai, gemini.google.com, copilot.microsoft.com, copilot.cloud.microsoft, m365.cloud.microsoft, *.perplexity.ai, poe.com, *.mistral.ai, euria.infomaniak.com): required to read the message box and replace personal data before the site receives it. No other sites, no <all_urls>.

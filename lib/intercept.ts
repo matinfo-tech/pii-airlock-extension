@@ -489,6 +489,10 @@ export class SendGuard {
   }
 
   private async evaluate(ctx: Ctx): Promise<void> {
+    // Stable tokens need the day's key (a few ms after page load). Waited for before
+    // the analysis, so the "text changed" check below also covers this wait.
+    await this.mapping.ready;
+    if (this.stale(ctx.epoch)) return;
     for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
       const text = this.read(ctx.editable);
       if (!text.trim()) { await this.send(ctx); return; }
@@ -633,6 +637,7 @@ export class SendGuard {
   }
 
   private async scrubInPlaceInner(editable: HTMLElement, epoch: number): Promise<void> {
+    await this.mapping.ready;
     for (let i = 0; i < MAX_RETRIES; i++) {
       const text = this.read(editable);
       const r = await this.analyze(text, { known: this.known() });
