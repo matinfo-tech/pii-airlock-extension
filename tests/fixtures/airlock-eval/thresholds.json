@@ -1,0 +1,8 @@
+{
+  "corpus": { "hidden": 0.797, "clean": 0.75, "max_extra_per_1k": 6.7, "intact": 1 },
+  "dev": { "hidden": 0.947, "clean": 0.91, "max_extra_per_1k": 9.0, "intact": 0.973 },
+  "holdout": { "hidden": 0.978, "clean": 0.8, "max_extra_per_1k": 10.8, "intact": 0.959 },
+  "obfuscated": { "hidden": 0.218, "clean": 1, "max_extra_per_1k": 0, "intact": 1 },
+  "code": { "hidden": 1, "clean": 1, "max_extra_per_1k": 0, "intact": 1 },
+  "shell": { "hidden": 1, "clean": 0.985, "max_extra_per_1k": 2.7, "intact": 1 }
+}
