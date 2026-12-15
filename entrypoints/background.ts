@@ -47,7 +47,7 @@ async function ensureOffscreen(): Promise<void> {
         await chromeApi!.offscreen!.createDocument({
           url: docUrl,
           reasons: ['WORKERS'],
-          justification: 'Run the local PII NER model off the page thread.',
+          justification: 'Run the local PII NER model, on worker threads, off the page.',
         });
       }
     })().catch((e) => {
