@@ -13,10 +13,17 @@ export const NER_REVISION = '263e82c06569c8c2ac46238a7ae5107598934234';
  * that is not loopback is ignored, so a release can only ever fetch from HF.
  */
 const override = (import.meta as { env?: Record<string, string | undefined> }).env?.WXT_NER_HOST;
-export const NER_HOST =
-  override && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(override)
-    ? override
-    : 'https://huggingface.co';
+const e2e = !!override && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(override);
+export const NER_HOST = e2e ? override! : 'https://huggingface.co';
+
+/**
+ * The model's page is closed after this long unused, so the model (about 170 MB once
+ * loaded: WASM memory never shrinks, only closing the page frees it) and its results
+ * leave memory. The next request opens it again, in about a second. e2e builds may
+ * shorten it (WXT_NER_IDLE_MS); a release cannot.
+ */
+const idleOverride = Number((import.meta as { env?: Record<string, string | undefined> }).env?.WXT_NER_IDLE_MS);
+export const NER_IDLE_MS = e2e && idleOverride > 0 ? idleOverride : 10 * 60_000;
 
 export interface NerFile {
   path: string;

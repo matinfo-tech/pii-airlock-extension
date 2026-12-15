@@ -17,7 +17,7 @@ When you send a message on a supported AI chat site, the extension reads the tex
 | Your "Never replace" and "Always replace" lists, the replaced-items counter, pause time | Local storage on this device | Never synced. "Clear session data" in the popup deletes them. |
 | A random key for placeholders | Local storage on this device | 32 random bytes, no personal data. It gives a value the same placeholder in every tab and after a restart, and different placeholders each day. Without it, a placeholder reveals nothing about its value. Never synced. "Clear session data" deletes it. |
 | The optional names model | Browser cache on this device | Only if you turn on "Better name detection". Removable from Settings. |
-| The names model's results for recent text | Memory of the extension's hidden page that runs the model | Only with the names model. The text you typed recently (about 300 KB at most) and the names found in it, so the check at send does not run the model again on text it saw while you paused typing. RAM only: gone when the browser closes, when you remove the model, or with "Clear session data". |
+| The names model's results for recent text | Memory of the extension's hidden page that runs the model | Only with the names model. The text you typed recently (about 300 KB at most) and the names found in it, so the check at send does not run the model again on text it saw while you paused typing. RAM only: gone after 10 minutes unused, when the browser closes, when you remove the model, or with "Clear session data". |
 
 ## The one network request
 
