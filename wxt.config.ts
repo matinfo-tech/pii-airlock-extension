@@ -19,6 +19,8 @@ const dropOrtWasmAssets = {
 // The e2e build bakes in a loopback model host; keep it out of the real output dir.
 export default defineConfig({
   outDir: process.env.WXT_NER_HOST ? '.output-e2e' : '.output',
+  // The Firefox sources zip ignores .gitignore: keep local test output out of it.
+  zip: { excludeSources: ['test-results/**'] },
   vite: () => ({ plugins: [dropOrtWasmAssets] }),
   modules: ['@wxt-dev/module-react'],
   hooks: {
@@ -69,7 +71,7 @@ export default defineConfig({
     name: '__MSG_extName__',
     description: '__MSG_extDesc__',
     default_locale: 'en',
-    homepage_url: 'https://github.com/matinfo/pii-airlock-extension',
+    homepage_url: 'https://github.com/matinfo-tech/pii-airlock-extension',
     // 'wasm-unsafe-eval' lets the packaged ORT runtime compile its .wasm. No
     // 'unsafe-eval', no remote script sources.
     content_security_policy: {

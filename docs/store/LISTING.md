@@ -3,9 +3,9 @@
 Source of truth for what we paste into the dashboards. Keep it consistent with
 README.md and PRIVACY.md. Never claim more than the code does.
 
-Privacy policy URL: https://github.com/matinfo/pii-airlock-extension/blob/main/PRIVACY.md
-Support URL: https://github.com/matinfo/pii-airlock-extension/issues
-Homepage: https://github.com/matinfo/pii-airlock-extension
+Privacy policy URL: https://github.com/matinfo-tech/pii-airlock-extension/blob/main/PRIVACY.md
+Support URL: https://github.com/matinfo-tech/pii-airlock-extension/issues
+Homepage: https://github.com/matinfo-tech/pii-airlock-extension
 Category: Chrome "Productivity" (or "Privacy & Security" if offered) / AMO "Privacy & Security"
 License (AMO): MIT
 
@@ -21,7 +21,8 @@ PII Airlock checks what you type in an AI chat and replaces personal data with p
 
 How it works
 - Type or paste a message. A small chip near the message box shows how many items will be replaced.
-- Press Enter or the send button. Emails, phone numbers, card numbers, IBANs, national IDs, IP addresses, crypto addresses, secrets and names are replaced with placeholders such as <EMAIL_ADDRESS_482913>.
+- Press Enter or the send button. Emails, phone numbers, card numbers, IBANs, national IDs, IP addresses, crypto addresses, secrets and names are replaced with placeholders such as <EMAIL_ADDRESS_482913>, also when written to slip past a check ("name [at] example [dot] com", hidden characters) and in pasted tables and forms.
+- A name found once is replaced everywhere in the message. The same value keeps the same placeholder across tabs during the day.
 - The chat's answer is shown with your real values put back, for display only.
 - If the check fails for any reason, the message is not sent. You can edit it or explicitly send it unchecked.
 
@@ -35,7 +36,7 @@ Modes
 - Allow and deny lists, and per-type overrides.
 
 Optional better name detection
-Turn it on in Settings to download an on-device model (about 181 MB, once, from a pinned Hugging Face version, checksum verified). It is multilingual and catches unusual surnames. Your text is never part of that download.
+Turn it on in Settings to download an on-device model (about 181 MB, once, from a pinned Hugging Face version, checksum verified). It is multilingual and catches unusual surnames. It checks your text while you pause typing, and a send waits for it. It is unloaded from memory after 10 minutes unused. Your text is never part of that download.
 
 Privacy
 - Your text never leaves your device.
@@ -53,7 +54,7 @@ Detect personal data in messages typed into supported AI chat sites and replace 
 ## Chrome: permission justifications
 - storage: keeps the user's settings, allow/deny lists, the per-tab placeholder mapping (session storage, RAM only) and a random key that keeps placeholders stable (local storage, no personal data).
 - scripting: injects the extension's own packaged content script into already-open tabs of the supported chat sites after install/update, so protection starts without a reload. Never used on other sites, never runs remote code.
-- offscreen: hosts the optional on-device names model in an offscreen document so it never runs in the page or blocks it.
+- offscreen: hosts the optional on-device names model in an offscreen document, on worker threads, so it never runs in the page or blocks it. The document is closed after 10 minutes unused. Extension pages are cross-origin isolated (COEP/COOP manifest keys) so the model's WebAssembly threads can share memory.
 - Host permissions (chatgpt.com, chat.openai.com, claude.ai, gemini.google.com, copilot.microsoft.com, copilot.cloud.microsoft, m365.cloud.microsoft, *.perplexity.ai, poe.com, *.mistral.ai, euria.infomaniak.com): required to read the message box and replace personal data before the site receives it. No other sites, no <all_urls>.
 - wasm-unsafe-eval (CSP): lets the packaged ONNX Runtime WebAssembly file compile. No remote code, no unsafe-eval.
 - Remote code: none. All code is in the package. The only network request is the opt-in, checksum-verified model download (data file, not code).
