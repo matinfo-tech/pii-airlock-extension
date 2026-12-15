@@ -88,6 +88,14 @@ test('A3: edit-message box is guarded', async ({ h }) => {
   expect(h.sent[0]).toMatch(/<EMAIL_ADDRESS_\d+>/);
 });
 
+test('A1: the Save button of an edit box sends a token, never the email', async ({ h }) => {
+  await h.page.fill('#edit2', `contact ${EMAIL}`);
+  await h.page.click('#edit-save');
+  await expect.poll(() => h.sent.length, { timeout: 8000 }).toBe(1);
+  noRaw(h.sent);
+  expect(h.sent[0]).toMatch(/<EMAIL_ADDRESS_\d+>/);
+});
+
 test('A8: triple Enter sends once', async ({ h }) => {
   await h.setSettings(AUTO);
   await type(h, `mail ${EMAIL}`);

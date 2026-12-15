@@ -72,6 +72,13 @@ const PLUMBING_SEL = '.ql-clipboard';
  */
 const SEND_LABEL_RE =
   /\b(send|submit|ask|envoyer|envoi|senden|absenden|abschicken|enviar|mandar|invia|inviare|manda|verzenden|versturen)\b/i;
+/**
+ * An edit-message box is confirmed by a "Save" or "Update" button as often as by
+ * "Send" (Claude: Save, Gemini: Update, ChatGPT: Send), in the same languages.
+ */
+const EDIT_CONFIRM_RE =
+  /\b(save|update|enregistrer|mettre à jour|speichern|aktualisieren|guardar|actualizar|salva|salvare|aggiorna|opslaan|bijwerken)\b/i;
+const ANY_EDITABLE_SEL = `textarea, ${EDITABLE_SEL}`;
 const MAX_RETRIES = 3;
 
 /** Interface languages whose send buttons were verified live; the unknown-button net skips them. */
@@ -102,6 +109,25 @@ function buttonFrom(e: Event): HTMLElement | null {
     if (!(n instanceof HTMLElement)) continue;
     if (n.id === UI_HOST_ID) return null;
     if (n.matches('button, [role="button"], input[type="submit"]')) return n;
+  }
+  return null;
+}
+
+/**
+ * The one editable that shares a small container with `btn`, or null: the box a
+ * button belongs to, such as an edit-message box and its Send/Save button. Climbs
+ * a few ancestors, like composerScope, and stops at the first container holding
+ * an editable; two or more means the button belongs to neither.
+ */
+function editableOwning(btn: HTMLElement): HTMLElement | null {
+  let el = btn.parentElement;
+  for (let i = 0; i < 6 && el && el !== document.body; i++, el = el.parentElement) {
+    // Outermost editing hosts only: the inner nodes of a rich editor are not boxes.
+    const found = [...el.querySelectorAll<HTMLElement>(ANY_EDITABLE_SEL)].filter(
+      (n) => !n.parentElement?.closest(ANY_EDITABLE_SEL),
+    );
+    if (found.length === 1) return found[0]!;
+    if (found.length > 1) return null;
   }
   return null;
 }
@@ -272,6 +298,16 @@ export class SendGuard {
     const btn = buttonFrom(e);
     if (!btn) return;
     const composer = this.adapter.findComposer();
+    // A button of another box (an edit-message box) sends that box's text: Enter
+    // there is guarded by handleKeydown, a click on its Send/Save button here.
+    const own = editableOwning(btn);
+    if (own && own !== composer && !composer?.contains(own) && !own.contains(composer ?? null)) {
+      if (!this.confirmsEdit(btn) || !this.read(own).trim()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.start({ editable: own, origin: { kind: 'click', target: btn } });
+      return;
+    }
     if (!composer) return;
     const known = this.isSendButton(btn, composer);
     // Safety net for send buttons we cannot recognise (translated or redesigned
@@ -313,6 +349,15 @@ export class SendGuard {
     if (!this.read(composer).trim()) return false;
     // PII known from the live scan, or the scan has not caught up with the last edit.
     return this.pendingItems > 0 || this.scanQueued;
+  }
+
+  /** A button that confirms an edit-message box: Send, Save, Update, or a submit or arrow icon. */
+  private confirmsEdit(btn: HTMLElement): boolean {
+    if (btn.matches(SendGuard.NOT_SEND) || btn.closest(SendGuard.NOT_SEND)) return false;
+    if (btn.matches('button[type="submit"], input[type="submit"]')) return true;
+    const label = `${btn.getAttribute('aria-label') ?? ''} ${btn.getAttribute('data-testid') ?? ''} ${btn.title} ${btn.textContent ?? ''}`;
+    if (SEND_LABEL_RE.test(label) || EDIT_CONFIRM_RE.test(label)) return true;
+    return !!btn.querySelector('[data-mat-icon-name="arrow_upward"], [data-mat-icon-name="send"], [data-icon="arrow-up"], [data-icon="send"]');
   }
 
   /** A button is a send button if it sits in the composer's scope AND looks like one. */

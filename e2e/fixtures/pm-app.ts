@@ -58,6 +58,12 @@ edit.addEventListener('keydown', (e) => {
   }
 });
 
+// An edit box confirmed by its own button, as on claude.ai ("Save") or chatgpt.com ("Send").
+const edit2 = document.getElementById('edit2') as HTMLTextAreaElement;
+document.getElementById('edit-save')!.addEventListener('click', () => {
+  void fetch('/api/send', { method: 'POST', body: edit2.value });
+});
+
 // Test hooks
 const w = window as unknown as { __remount: () => void };
 // SPA remount: the whole composer is replaced (as on route change / re-render).

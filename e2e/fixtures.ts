@@ -22,6 +22,7 @@ const PAGE = `<!doctype html><html><body>
 <div id="editor"></div>
 <textarea id="edit" placeholder="edit message"></textarea>
 <button id="send" data-testid="send-button" aria-label="Send prompt">Send</button>
+<div id="edit-box"><textarea id="edit2" placeholder="edit an earlier message"></textarea><div><button id="edit-cancel">Cancel</button><button id="edit-save">Save</button></div></div>
 <script src="/pm-app.js"></script>
 </body></html>`;
 

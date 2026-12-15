@@ -310,6 +310,84 @@ test('A3: an edit-message box (not the main composer) is guarded too', async () 
   expect(replayed).toBe(true);
 });
 
+/** An edit-message box: its own textarea and buttons, away from the main composer. */
+function makeEditBox(text: string, buttons: string[]) {
+  const wrap = document.createElement('div');
+  const edit = document.createElement('textarea');
+  edit.value = text;
+  wrap.appendChild(edit);
+  const bar = document.createElement('div');
+  wrap.appendChild(bar);
+  const clicks: Record<string, string[]> = {};
+  const byLabel: Record<string, HTMLButtonElement> = {};
+  for (const label of buttons) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    clicks[label] = [];
+    // What the page's own handler reads from the box when the button really fires.
+    b.addEventListener('click', () => clicks[label]!.push(edit.value));
+    bar.appendChild(b);
+    byLabel[label] = b;
+  }
+  document.body.prepend(wrap);
+  return { edit, clicks, byLabel };
+}
+
+test('A1: clicking an edit box Send button sends placeholders, never the raw value', async () => {
+  const f = makeFake('');
+  const box = makeEditBox('mail jane@example.com', ['Cancel', 'Send']);
+  guard(f.adapter);
+
+  box.byLabel['Send']!.click();
+  await settle();
+
+  expect(box.clicks['Send']!.length).toBe(1);
+  expect(box.clicks['Send']![0]).not.toContain('jane@example.com');
+  expect(box.clicks['Send']![0]).toMatch(/<EMAIL_ADDRESS_\d+>/);
+  expect(f.sends.length).toBe(0); // the main composer is not sent
+});
+
+test('A1: a Save button (Claude) and a French Enregistrer button are guarded too', async () => {
+  for (const label of ['Save', 'Enregistrer']) {
+    document.body.innerHTML = '';
+    const f = makeFake('');
+    const box = makeEditBox('appelle Jean au +33 6 12 34 56 78', [label]);
+    const g = guard(f.adapter);
+
+    box.byLabel[label]!.click();
+    await settle();
+
+    expect(box.clicks[label]!.length).toBe(1);
+    expect(box.clicks[label]![0]).not.toContain('12 34 56 78');
+    g.destroy();
+  }
+});
+
+test('A1: Cancel in an edit box is left alone, text untouched', async () => {
+  const f = makeFake('');
+  const box = makeEditBox('mail jane@example.com', ['Cancel', 'Send']);
+  guard(f.adapter);
+
+  box.byLabel['Cancel']!.click();
+  await settle();
+
+  expect(box.clicks['Cancel']).toEqual(['mail jane@example.com']);
+  expect(box.edit.value).toBe('mail jane@example.com');
+});
+
+test('A1: the main composer send button still goes through the adapter', async () => {
+  const f = makeFake('mail jane@example.com');
+  const box = makeEditBox('', ['Send']);
+  guard(f.adapter);
+
+  f.button.click();
+  await settle();
+
+  expect(f.sends.length).toBe(1);
+  expect(f.composer.textContent).not.toContain('jane@example.com');
+  expect(box.clicks['Send']!.length).toBe(0);
+});
+
 test('review mode: nothing is sent or changed until the user decides; Esc cancels', async () => {
   applySettings({ mode: 'review' });
   const f = makeFake('mail jane@example.com');
