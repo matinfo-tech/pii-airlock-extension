@@ -445,5 +445,23 @@
   },
   "ent_IT_VAT_CODE": {
     "message": "N.º de IVA italiano"
+  },
+  "ent_IT_FISCAL_CODE": {
+    "message": "Código fiscal italiano"
+  },
+  "ent_FR_VAT_CODE": {
+    "message": "N.º de IVA francés"
+  },
+  "ent_FR_PASSPORT": {
+    "message": "N.º de pasaporte francés"
+  },
+  "ent_UK_NHS": {
+    "message": "N.º NHS (Reino Unido)"
+  },
+  "ent_ES_NIF": {
+    "message": "DNI/NIF"
+  },
+  "ent_ES_NIE": {
+    "message": "NIE"
   }
 }

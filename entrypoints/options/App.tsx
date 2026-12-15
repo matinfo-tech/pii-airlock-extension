@@ -9,7 +9,8 @@ import "./App.css";
 const ENTITY_TYPES = [
   "EMAIL_ADDRESS", "PHONE_NUMBER", "CREDIT_CARD", "IBAN_CODE", "SSN", "IP_ADDRESS", "IP_ADDRESS_PRIVATE",
   "CRYPTO", "SECRET_KEY", "PERSON", "LOCATION", "ORG", "DATE_OF_BIRTH", "FR_NIR", "CH_AHV", "FR_SIRET",
-  "FR_SIREN", "DE_TAX_ID", "DE_TAX_NUMBER", "IT_VAT_CODE",
+  "FR_SIREN", "DE_TAX_ID", "DE_TAX_NUMBER", "IT_VAT_CODE", "IT_FISCAL_CODE", "FR_VAT_CODE", "FR_PASSPORT",
+  "UK_NHS", "ES_NIF", "ES_NIE",
 ];
 
 /** Kinds offered for "Always replace" (the token the value gets). */

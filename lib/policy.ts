@@ -33,6 +33,12 @@ const HIGH_RISK = new Set([
   'DE_TAX_ID',
   'DE_TAX_NUMBER',
   'IT_VAT_CODE',
+  'IT_FISCAL_CODE',
+  'FR_VAT_CODE',
+  'FR_PASSPORT',
+  'UK_NHS',
+  'ES_NIF',
+  'ES_NIE',
 ]);
 
 /** Medium tier = names/places/orgs (kept for the options table). */

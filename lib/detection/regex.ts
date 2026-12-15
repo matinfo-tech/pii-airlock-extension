@@ -13,6 +13,7 @@
 
 import { findPhoneNumbersInText, type CountryCode } from 'libphonenumber-js/max';
 import type { Detection } from './types';
+import { isCodeValue, isPlaceholder, secretAssignments } from './secrets';
 
 // ---------------------------------------------------------------------------
 // Validators
@@ -96,31 +97,59 @@ function shannon(s: string): number {
   return h;
 }
 
-/**
- * Code, not a value: a call (`getSecret()`), an index (`os.environ["…"]`, cut at the
- * quote), an attribute path without digits (`process.env.API_KEY`), a variable
- * reference (`$DB_PASS`, `${DB_PASS}`; `${DB_PASS:-hunter2}` holds a default, so it
- * stays a secret), or a type or empty value (`undefined`). As pii-airlock's
- * `recognizers.py` `_CODE`, `_NOT_VALUES` and `_variable_reference`, but narrower: a
- * generated password can hold `(` or `[`, so only these whole shapes count.
- */
-const CODE_VALUE = [
-  /^[A-Za-z_$][\w$.]*\(.*\)$/, // call
-  /^[A-Za-z_$][\w$.]*\[(?:.*\])?$/, // index
-  /^[A-Za-z_$][A-Za-z_$]*(?:\.[A-Za-z_$][A-Za-z_$]*)+$/, // attribute path
-  /^\$[A-Z_][A-Z0-9_]*$|^\$\{[A-Za-z_]\w*\}$/, // variable reference
-  /^(?:undefined|null|none|nil|true|false|boolean|string|object|optional|required|hidden)$/i,
-];
-
-/** A value after `password=` etc. Reject placeholders, code and degenerate strings. */
+/** A value after `password=` etc. Reject placeholders, code (secrets.ts) and degenerate strings. */
 function plausibleSecretValue(v: string): boolean {
-  if (v.length < 8) return false;
-  if (/^(?:x+|\*+|\.+|-+|_+|<[^>]*>|\{\{[^}]*\}\}|your[_-].*|example.*|changeme|placeholder.*)$/i.test(v)) {
-    return false;
-  }
-  if (CODE_VALUE.some((re) => re.test(v))) return false;
+  if (v.length < 8 || isPlaceholder(v) || isCodeValue(v)) return false;
   return shannon(v) >= 2.0;
 }
+
+// --- checksums ported from pii-airlock's recognizers.py ----------------------------
+
+const DNI_LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
+
+/** Spanish DNI/NIF (8 digits + letter) or NIE (X/Y/Z + 7 digits + letter): mod 23. */
+function validDni(match: string): boolean {
+  const raw = match.replace(/[\s.-]/g, '').toUpperCase();
+  const number = 'XYZ'.includes(raw[0]!) ? String('XYZ'.indexOf(raw[0]!)) + raw.slice(1, -1) : raw.slice(0, -1);
+  return /^\d{8}$/.test(number) && DNI_LETTERS[Number(number) % 23] === raw.at(-1);
+}
+
+/** UK NHS number: weights 10..2 on the first 9 digits, mod 11 (10 is never issued). */
+function validNhs(match: string): boolean {
+  const d = [...digitsOf(match)].map(Number);
+  if (d.length !== 10) return false;
+  const check = 11 - (d.slice(0, 9).reduce((s, x, i) => s + (10 - i) * x, 0) % 11);
+  return check % 11 === d[9];
+}
+
+/** French VAT number: FR + key + SIREN, key = (12 + 3 * (SIREN mod 97)) mod 97. */
+function validFrVat(match: string): boolean {
+  const raw = match.replace(/\s/g, '').slice(2);
+  return /^\d{11}$/.test(raw) && Number(raw.slice(0, 2)) === (12 + 3 * (Number(raw.slice(2)) % 97)) % 97;
+}
+
+// Codice fiscale: a character at an odd position (1st, 3rd...) counts by this table, at
+// an even one by its rank (0-9, A=0...Z=25); the sum mod 26 is the last letter. Where
+// two people would get the same code, digits become letters (omocodia).
+const CF_ODD = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23];
+const CF_DIGITS = 'LMNPQRSTUV';
+
+/** Italian codice fiscale: a real day of the month, and its check letter. */
+function validFiscalCode(match: string): boolean {
+  const code = match.toUpperCase();
+  const day = Number([...code.slice(9, 11)].map((c) => (/\d/.test(c) ? c : String(CF_DIGITS.indexOf(c)))).join(''));
+  if (!((day >= 1 && day <= 31) || (day >= 41 && day <= 71))) return false; // women: day + 40
+  let total = 0;
+  for (let i = 0; i < 15; i++) {
+    const c = code[i]!;
+    const rank = /\d/.test(c) ? Number(c) : c.charCodeAt(0) - 65;
+    total += i % 2 === 0 ? CF_ODD[rank]! : rank;
+  }
+  return String.fromCharCode(65 + (total % 26)) === code[15];
+}
+
+/** "8080/npm/@scope/pkg": a port and a path, not a password. */
+const PORT_PATH = /^\d{1,5}(?:\/|$)/;
 
 function validIpv4(m: string): boolean {
   const o = m.split('.').map(Number);
@@ -268,6 +297,34 @@ const RULES: Rule[] = [
     validate: validLuhnDigits,
     group: 1,
   },
+  // The layout (letters, digits, a month letter) and the check letter make it safe in
+  // any language.
+  {
+    entity: 'IT_FISCAL_CODE',
+    re: /(?<![\w])[A-Z]{6}[\dLMNPQRSTUV]{2}[ABCDEHLMPRST][\dLMNPQRSTUV]{2}[A-Z][\dLMNPQRSTUV]{3}[A-Z](?![\w])/gid,
+    score: 0.95,
+    validate: validFiscalCode,
+  },
+  { entity: 'FR_VAT_CODE', re: /(?<![\w])FR ?\d{2} ?\d{3} ?\d{3} ?\d{3}(?![\w])/gd, score: 0.95, validate: validFrVat },
+  // No check digit: the keyword is required.
+  {
+    entity: 'FR_PASSPORT',
+    re: /\bpass(?:e)?port\b[^\p{L}\p{N}\n]{0,5}(?:(?:n°|no\.?|num(?:ber|éro)?)[^\p{L}\p{N}\n]{0,5})?(\d{2}[A-Z]{2}\d{5})(?![\w])/giud,
+    score: 0.85,
+    group: 1,
+  },
+  // A bare 10-digit number passes the checksum 1 time in 11 (timestamps, ids): the
+  // keyword is required. Letters around it, not \b: "nhs_number" is a JSON key.
+  {
+    entity: 'UK_NHS',
+    re: /(?<![a-z])(?:NHS|National Health Service)(?![a-z])[^\d\n]{0,25}?(\d{3}[ -]?\d{3}[ -]?\d{4})(?![\w])/gid,
+    score: 0.95,
+    validate: validNhs,
+    group: 1,
+  },
+  // The check letter makes a random 8-digit + letter string pass 1 time in 23.
+  { entity: 'ES_NIF', re: /(?<![\w.-])\d{2}\.?\d{3}\.?\d{3}[ -]?[A-Za-z](?![\w])/gd, score: 0.9, validate: validDni },
+  { entity: 'ES_NIE', re: /(?<![\w.-])[XYZxyz][ -]?\d{7}[ -]?[A-Za-z](?![\w])/gd, score: 0.9, validate: validDni },
 
   // --- network -----------------------------------------------------------------
   {
@@ -290,7 +347,20 @@ const RULES: Rule[] = [
   { entity: 'CRYPTO', re: /\b0x[a-fA-F0-9]{40}\b/gd, score: 0.9 },
 
   // --- secrets (real formats first; generic assignment last) ----------------------
-  { entity: 'SECRET_KEY', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]{0,16000}?-----END [A-Z ]*PRIVATE KEY-----/gd, score: 1 },
+  { entity: 'SECRET_KEY', re: /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]{0,16000}?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/gd, score: 1 },
+  // Slack app, Stripe webhook, npm and PyPI tokens; a Twilio API key; a Slack webhook path.
+  { entity: 'SECRET_KEY', re: /\bxapp-\d-[A-Za-z0-9-]{10,}/gd, score: 1 },
+  { entity: 'SECRET_KEY', re: /\b(?:whsec_[A-Za-z0-9+/=]{24,}|npm_[A-Za-z0-9]{36,}|pypi-AgE[\w-]{30,})/gd, score: 1 },
+  { entity: 'SECRET_KEY', re: /\bSK[0-9a-f]{32}\b/gd, score: 0.95 },
+  { entity: 'SECRET_KEY', re: /\bhooks\.slack\.com\/(?:services|workflows|triggers)\/([\w/-]{20,})/gd, score: 1, group: 1 },
+  // The value of an Authorization header, whatever the scheme (Basic, Token, Bot...).
+  {
+    entity: 'SECRET_KEY',
+    re: /\b(?:Proxy-)?Authorization["']?[ \t]*[:=][ \t]*["']?(?:(?:Basic|Bearer|Token|Bot)[ \t]+)?([\w.~+/=-]{8,})/gid,
+    score: 0.95,
+    group: 1,
+    validate: (v) => !isCodeValue(v),
+  },
   { entity: 'SECRET_KEY', re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/gd, score: 1 },
   { entity: 'SECRET_KEY', re: /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{40,})/gd, score: 1 },
   { entity: 'SECRET_KEY', re: /\bglpat-[A-Za-z0-9_\-]{20,}/gd, score: 1 },
@@ -300,10 +370,17 @@ const RULES: Rule[] = [
   { entity: 'SECRET_KEY', re: /\b[rs]k_(?:live|test)_[A-Za-z0-9]{20,}/gd, score: 1 },
   { entity: 'SECRET_KEY', re: /\beyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}/gd, score: 0.95 },
   { entity: 'SECRET_KEY', re: /\bBearer\s+([A-Za-z0-9._~+/=-]{16,})/gd, score: 0.9, group: 1 },
-  // Password in a URL: scheme://user:PASSWORD@host
-  // Anchored at the start of the scheme and length-bounded: otherwise a long run of
-  // letters is re-scanned from every position (quadratic on pasted blobs).
-  { entity: 'SECRET_KEY', re: /(?<![a-z0-9+.\-])[a-z][a-z0-9+.\-]{0,31}:\/\/[^/\s:@]+:([^/\s@]{3,})@/gid, score: 0.97, group: 1 },
+  // Password in a URL: scheme://user:PASSWORD@host. It may hold "@" or "/" ("p@ss/w0rd"):
+  // it runs to the last "@" before the host, as in pii-airlock. Anchored at the start
+  // of the scheme and length-bounded: otherwise a long run is re-scanned from every
+  // position (quadratic on pasted blobs).
+  {
+    entity: 'SECRET_KEY',
+    re: /(?<![a-z0-9+.\-])[a-z][a-z0-9+.\-]{0,31}:\/\/[^/\s:@]{1,256}:(\S{3,128})@[\w.-]+(?::\d+)?(?=[/\s?#"'`]|$)/gid,
+    score: 0.97,
+    group: 1,
+    validate: (v) => !/^\$\{?[A-Za-z_]\w*\}?$/.test(v) && !PORT_PATH.test(v),
+  },
   // key = value / key: value. Only the value is reported, only if plausible.
   // "token limit" or "secret santa" have no assignment, so never match.
   {
@@ -413,6 +490,9 @@ export function detectRegex(text: string, _lang?: string): Detection[] {
       });
     }
   }
+
+  // A secret under a key that says so ("DB_PASSWORD=", "AccountKey=", "sig=").
+  results.push(...secretAssignments(text));
 
   // A span another rule already explains (IP, AVS, NIR, ...) is not also a phone.
   const structured = results.filter((r) => r.entityType !== 'PHONE_NUMBER');
