@@ -12,6 +12,10 @@ const cases: Record<string, string> = {
   'repeated names 200k': 'Jean Dupont Marie Curie '.repeat(8_000),
   'unterminated keys': '-----BEGIN PRIVATE KEY-----'.repeat(5_000),
   'url prefixes': 'http://a:'.repeat(20_000),
+  'vague table titles 200k': 'Name,Type\n'.repeat(20_000),
+  'csv of 20k people': 'id,Nom,Prénom,Email\n'
+    + Array.from({ length: 20_000 }, (_, i) => `${i},Moreau,Jean,j${i}@example.com`).join('\n'),
+  '20k distinct emails': Array.from({ length: 20_000 }, (_, i) => `contact j${i}@example.com`).join('\n'),
 };
 
 for (const [name, text] of Object.entries(cases)) {

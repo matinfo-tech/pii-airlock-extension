@@ -111,3 +111,32 @@ describe('detectNlp: source tag', () => {
     }
   });
 });
+
+// ── Names inside file names and code ─────────────────────────────────────────
+
+describe('detectNlp: names inside file names and code', () => {
+  const people = async (text: string) =>
+    (await detectNlp(text, 'en')).filter((d) => d.entityType === 'PERSON').map((d) => d.value);
+
+  it('finds a first name and surname joined by underscores in a file name', async () => {
+    const found = await people('Attached: Maria_Rossi.docx, CV_Jean_Dupont_2024.pdf and Release_Notes_2024.pdf.');
+    expect(found).toEqual(expect.arrayContaining(['Maria_Rossi', 'Jean_Dupont']));
+    expect(found.some((v) => v.includes('Release'))).toBe(false);
+  });
+
+  it('leaves constants and snake_case alone', async () => {
+    const found = await people('Call MARK_AS_READ or mark_as_read, not Paul_dupont_x.');
+    expect(found.some((v) => /MARK|mark|_dupont/.test(v))).toBe(false);
+  });
+
+  it('keeps the name inside code that compromise tags as one person', async () => {
+    const found = await people('owner = User(name="Tomas Novak", email="t.novak@example.org")');
+    expect(found).toContain('Tomas Novak');
+    expect(found.every((v) => /^[\p{L}\s'’.-]+$/u.test(v))).toBe(true);
+  });
+
+  it('a config line is no person', async () => {
+    const found = await people('# .env.example\nDATABASE_URL=ecto://${DB_USER}:${DB_PASS}@db:5432/acme_dev\nPORT=4000');
+    expect(found).toEqual([]);
+  });
+});

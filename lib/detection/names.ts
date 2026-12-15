@@ -82,3 +82,12 @@ export const TITLE_NAME_RE = new RegExp(
   String.raw`(?<![\p{L}\p{N}])(?:M|MM|Mme|Mmes|Mlle|Mr|Mrs|Ms|Mx|Dr|Dre|Pr|Prof|Me|Maître|Maitre|Herr|Frau|Hr|Fr|Sig|Sigra|Dott|Sr|Sra|Don|Doña)(?:\.|(?=\s))\s*(${CAP_WORD}(?: (?:(?:de|du|von|van|der|le|la|di|da|del) )?${CAP_WORD}){0,2})(?![\p{L}\p{N}])`,
   'gu',
 );
+
+/**
+ * "Jean_Dupont_CV.pdf", "report_Maria_Rossi.docx": a listed first name and one or two
+ * Title-case words joined by underscores, as file names spell a person. Title case
+ * only, so constants (`MARK_AS_READ`) and snake_case stay code. Group 1 is the first
+ * name.
+ */
+export const UNDERSCORED_NAME_RE =
+  /(?<![\p{L}\p{N}])(\p{Lu}\p{Ll}+)(?:_\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)*){1,2}(?![\p{L}\p{N}])/gu;
