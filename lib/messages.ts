@@ -14,4 +14,6 @@ export const MSG = {
   MAP_LOAD: 'PII_MAP_LOAD',
   /** content → background: save this tab's token mapping (storage.session). */
   MAP_SAVE: 'PII_MAP_SAVE',
+  /** content → background: today's key for stable tokens (token-key.ts). */
+  TOKEN_KEY: 'PII_TOKEN_KEY',
 } as const;

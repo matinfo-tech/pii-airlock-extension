@@ -106,6 +106,18 @@ export default defineContentScript({
     // Token store shared by the send guard (mints) and the restorer (reads).
     // Persisted per tab through the background so reloads keep numbering.
     const mapping = new BrowserMapping();
+    // Today's key for stable tokens; a send waits for it. Without an answer (no
+    // background), tokens are numbered in this tab, as before.
+    const fetchKey = () => {
+      const asked = browser.runtime
+        .sendMessage({ type: MSG.TOKEN_KEY })
+        .then((res: { key?: number[] } | undefined) => {
+          if (res?.key?.length === 32) mapping.setKey(new Uint8Array(res.key));
+        })
+        .catch(() => {});
+      mapping.ready = Promise.race([asked, new Promise((r) => setTimeout(r, 2000))]);
+    };
+    fetchKey();
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
     mapping.onChange = () => {
       clearTimeout(saveTimer);
@@ -216,6 +228,7 @@ export default defineContentScript({
       if (type === MSG.PANIC_CLEAR) {
         guard.clearMapping();
         setLists(undefined);
+        fetchKey(); // the popup deleted the master key first: a new one from now on
       } else if (type === MSG.STATUS) {
         const cur = currentSettings();
         sendResponse({

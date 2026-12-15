@@ -30,11 +30,11 @@ Works on **Claude · ChatGPT · Gemini · Copilot · Perplexity · Poe · Mistra
 
 ## Why
 
-Everything you paste into a chatbot is sent to a third party. PII Airlock sits between your keyboard and the send button: it spots emails, phones, cards, IBANs, secrets and names, and sends `<EMAIL_ADDRESS_1>` instead. The answer comes back with your real values restored on screen.
+Everything you paste into a chatbot is sent to a third party. PII Airlock sits between your keyboard and the send button: it spots emails, phones, cards, IBANs, secrets and names, and sends `<EMAIL_ADDRESS_482913>` instead. The answer comes back with your real values restored on screen.
 
 ```text
 You type   Mail alice@corp.com, card 4111 1111 1111 1111
-Chat sees  Mail <EMAIL_ADDRESS_1>, card <CREDIT_CARD_1>
+Chat sees  Mail <EMAIL_ADDRESS_482913>, card <CREDIT_CARD_070514>
 ```
 
 - **Zero setup.** No account, no server, no API key.
@@ -52,7 +52,7 @@ Chat sees  Mail <EMAIL_ADDRESS_1>, card <CREDIT_CARD_1>
 1. You type or paste a message in an AI chat.
 2. A status tab on the composer shows how many items will be replaced.
 3. When you send (Enter or the send button), the extension checks the text first.
-4. Sensitive data is replaced with placeholders like `<EMAIL_ADDRESS_1>`, then the message is sent.
+4. Sensitive data is replaced with placeholders like `<EMAIL_ADDRESS_482913>`, then the message is sent. A value gets the same placeholder all day, in every tab and after a restart, so the chat never sees two people under one placeholder.
 5. The chat's answer is shown with your real values put back (display only). The mapping lives in memory for the tab, never on disk.
 
 If the check fails for any reason, the message is **not sent**. You can edit it, or explicitly send it unchecked.
@@ -131,7 +131,7 @@ Other sites are not supported: the extension does not run on them, and requests 
 
 - **Your text never leaves your device.** Detection runs locally. There is no analytics and no remote service.
 - **One optional download.** If you turn on better name detection, the extension downloads the model once from a pinned Hugging Face revision, verifies its SHA-256 and stores it in the browser cache. Nothing else is fetched, and your text is never part of that request.
-- **No raw PII on disk.** Placeholder mappings live in memory, mirrored per tab in `storage.session` (RAM only, dropped when the browser closes). Settings sit in `storage.sync`. Your own allow/deny lists and the counter stay in `storage.local`, never synced. "Clear session data" wipes them.
+- **No raw PII on disk.** Placeholder mappings live in memory, mirrored per tab in `storage.session` (RAM only, dropped when the browser closes). Settings sit in `storage.sync`. Your own allow/deny lists, the counter and the random key behind placeholders (no personal data; a new day key is derived from it every day) stay in `storage.local`, never synced. "Clear session data" wipes them.
 - **Minimal permissions.** `storage`, `scripting` (Chrome/Edge: starts protection in tabs already open at install/update) plus the host patterns of the supported sites above. No `<all_urls>`.
 
 ---
@@ -142,7 +142,7 @@ Other sites are not supported: the extension does not run on them, and requests 
 - File attachments, voice input and screenshots are not covered.
 - Site UIs change. A redesign can break an adapter; the popup then says no composer was found instead of claiming protection.
 - Showing your real values in the chat's answers is display only, but it happens in the page's DOM: the chat site's own scripts could read those values there. The message that is *sent* only ever contains placeholders.
-- The chat's own "Copy" button copies placeholders, not your real values. Old chats reopened after a browser restart show placeholders.
+- The chat's own "Copy" button copies placeholders, not your real values. Old chats reopened after a browser restart show placeholders, until you send the same value again on the same day.
 
 ---
 

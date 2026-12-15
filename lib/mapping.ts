@@ -1,16 +1,18 @@
 /**
  * BrowserMapping — in-memory reversible PII token store.
  *
- * Identical semantics to pii_scrub/mapping.py:
- *   - deterministic: same (entityType, value) always produces same token
- *   - stable token format: <ENTITY_TYPE_N>
+ *   - the same (entityType, value) always gives the same token
+ *   - with a key (token-key.ts), a token is a keyed hash of the value,
+ *     `<PERSON_482913>`: the same in every tab and after a restart, as pii-airlock's
+ *     stable tokens. Without one, tokens are numbered `<PERSON_1>` in this mapping.
  *   - restore() replaces all known tokens back to original values
  *
  * Lives in the content script's memory. The only copy kept elsewhere is
  * `storage.session` (RAM, dropped when the browser closes), saved per tab via the
- * background so a page reload does not renumber tokens. Never storage.local/sync.
+ * background so a page reload restores the answers. Never storage.local/sync.
  * Cleared on explicit panic-clear from the popup.
  */
+import { hmacSha256 } from './hmac';
 
 // Models often echo `<PERSON_1>` as `[PERSON_1]`, so both bracket styles are
 // accepted on the way back; lookup always uses the canonical `<…>` form.
@@ -28,9 +30,18 @@ export class BrowserMapping {
   private valueToToken = new Map<string, string>(); // "john@x.com" → "<EMAIL_ADDRESS_1>"
   private tokenToValue = new Map<string, string>(); // "<EMAIL_ADDRESS_1>" → "john@x.com"
   private counters = new Map<string, number>();       // "EMAIL_ADDRESS" → 1
+  private key?: Uint8Array;
 
   /** Fired after the mapping changed (new token, import or clear). */
   onChange?: () => void;
+
+  /** Settles once the key is set, or known to be unavailable: wait for it before minting. */
+  ready: Promise<unknown> = Promise.resolve();
+
+  /** Mint stable tokens from now on. Tokens already minted keep their value. */
+  setKey(key: Uint8Array): void {
+    this.key = key;
+  }
 
   /** Return existing token for (type, value), or mint a new one. */
   tokenFor(entityType: string, value: string): string {
@@ -38,13 +49,27 @@ export class BrowserMapping {
     const existing = this.valueToToken.get(key);
     if (existing !== undefined) return existing;
 
-    const idx = (this.counters.get(entityType) ?? 0) + 1;
-    this.counters.set(entityType, idx);
-    const token = `<${entityType}_${idx}>`;
+    const token = this.key ? this.stableToken(this.key, entityType, key) : this.nextToken(entityType);
     this.valueToToken.set(key, token);
     this.tokenToValue.set(token, value);
     this.onChange?.();
     return token;
+  }
+
+  /** `<TYPE_nnnnnn>` from HMAC(key, value); rehashed while it names another value. */
+  private stableToken(key: Uint8Array, entityType: string, lookup: string): string {
+    for (let attempt = 0; ; attempt++) {
+      const digest = hmacSha256(key, new TextEncoder().encode(`${attempt}\0${lookup}`));
+      const n = new DataView(digest.buffer).getUint32(0) % 1_000_000;
+      const token = `<${entityType}_${String(n).padStart(6, '0')}>`;
+      if (!this.tokenToValue.has(token)) return token;
+    }
+  }
+
+  private nextToken(entityType: string): string {
+    const idx = (this.counters.get(entityType) ?? 0) + 1;
+    this.counters.set(entityType, idx);
+    return `<${entityType}_${idx}>`;
   }
 
   /** Original value for a known token, else undefined. */

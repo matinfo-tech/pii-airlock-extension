@@ -6,7 +6,7 @@
 
 ## What the extension does with your text
 
-When you send a message on a supported AI chat site, the extension reads the text in the message box, finds personal data (emails, phone numbers, names, card numbers and so on) and replaces it with placeholders such as `<EMAIL_ADDRESS_1>` before the site receives it. All of this happens locally in your browser. There is no server, account, analytics or tracking.
+When you send a message on a supported AI chat site, the extension reads the text in the message box, finds personal data (emails, phone numbers, names, card numbers and so on) and replaces it with placeholders such as `<EMAIL_ADDRESS_482913>` before the site receives it. All of this happens locally in your browser. There is no server, account, analytics or tracking.
 
 ## What is stored, and where
 
@@ -15,6 +15,7 @@ When you send a message on a supported AI chat site, the extension reads the tex
 | Placeholder to real-value mapping | Memory, plus a per-tab copy in the browser's session storage | Used to show your real values in the chat's answers. RAM only: removed when the tab or the browser closes. Never written to disk or synced. |
 | Settings (mode, per-kind overrides, sites switched off) | Browser sync storage | Synced by your browser through your own browser account (Google, Microsoft or Mozilla), under that provider's privacy policy. Contains settings and site host names only, never message text. |
 | Your "Never replace" and "Always replace" lists, the replaced-items counter, pause time | Local storage on this device | Never synced. "Clear session data" in the popup deletes them. |
+| A random key for placeholders | Local storage on this device | 32 random bytes, no personal data. It gives a value the same placeholder in every tab and after a restart, and different placeholders each day. Without it, a placeholder reveals nothing about its value. Never synced. "Clear session data" deletes it. |
 | The optional names model | Browser cache on this device | Only if you turn on "Better name detection". Removable from Settings. |
 
 ## The one network request

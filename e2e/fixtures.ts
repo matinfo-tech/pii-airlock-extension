@@ -1,4 +1,6 @@
-declare const chrome: { storage: { sync: { set(v: unknown): Promise<void> } } };
+declare const chrome: {
+  storage: { sync: { set(v: unknown): Promise<void> }; session: { clear(): Promise<void> } };
+};
 import { test as base, chromium, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -52,6 +54,8 @@ export interface Harness {
   sent: string[];
   /** Write extension settings (as the options page would). */
   setSettings(s: Record<string, unknown>): Promise<void>;
+  /** What a browser restart does to the extension: session storage dropped, page reloaded. */
+  restartSession(): Promise<void>;
 }
 
 async function run(cfg: Cfg, use: (h: Harness) => Promise<void>) {
@@ -84,13 +88,18 @@ async function run(cfg: Cfg, use: (h: Harness) => Promise<void>) {
     await page.waitForSelector(cfg.ready);
     // content script runs at document_idle; give interceptor time to attach
     await page.waitForTimeout(1500);
+    const worker = async () => context.serviceWorkers()[0] ?? context.waitForEvent('serviceworker');
     const setSettings = async (s: Record<string, unknown>) => {
-      let [sw] = context.serviceWorkers();
-      sw ??= await context.waitForEvent('serviceworker');
-      await sw.evaluate((v) => chrome.storage.sync.set(v), s);
+      await (await worker()).evaluate((v) => chrome.storage.sync.set(v), s);
       await page.waitForTimeout(300);
     };
-    await use({ context, page, sent, setSettings });
+    const restartSession = async () => {
+      await (await worker()).evaluate(() => chrome.storage.session.clear());
+      await page.reload();
+      await page.waitForSelector(cfg.ready);
+      await page.waitForTimeout(1500);
+    };
+    await use({ context, page, sent, setSettings, restartSession });
     await context.close();
   }
 }
