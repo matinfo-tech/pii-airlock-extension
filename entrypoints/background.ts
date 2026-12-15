@@ -15,6 +15,7 @@ import { isInstalled } from '../lib/ner-model';
 interface OffscreenApi {
   offscreen?: {
     createDocument(opts: { url: string; reasons: string[]; justification: string }): Promise<void>;
+    closeDocument(): Promise<void>;
   };
   runtime: {
     getContexts(filter: { contextTypes: string[]; documentUrls: string[] }): Promise<unknown[]>;
@@ -28,6 +29,10 @@ const hasOffscreen = !!chromeApi?.offscreen;
 const url = (p: string) => browser.runtime.getURL(p as never);
 
 let offscreenReady: Promise<void> | null = null;
+/** The model's page being closed: a request waits for it, then opens a new one. */
+let closing: Promise<void> | null = null;
+/** Model requests this background is relaying: the page is not closed under them. */
+let inflight = 0;
 
 /** Create the offscreen document once (idempotent across service-worker restarts). */
 async function ensureOffscreen(): Promise<void> {
@@ -72,6 +77,7 @@ function ensureFrame(): Promise<void> {
   if (!frameReady) {
     frameReady = new Promise<void>((resolve, reject) => {
       const f = document.createElement('iframe');
+      frame = f;
       f.style.display = 'none';
       f.src = url('offscreen.html');
       f.onload = () => resolve();
@@ -82,16 +88,41 @@ function ensureFrame(): Promise<void> {
   return frameReady;
 }
 let frameReady: Promise<void> | null = null;
+let frame: HTMLIFrameElement | null = null;
 
 async function detect(text: string, lang: string): Promise<NerDetectResponse> {
-  if (hasOffscreen) return detectViaOffscreen(text, lang);
-  await ensureFrame();
-  const res = (await browser.runtime.sendMessage({
-    type: NER_DETECT_OFFSCREEN,
-    text,
-    lang,
-  })) as NerDetectResponse | undefined;
-  return { detections: res?.detections ?? [], installed: res?.installed === true };
+  inflight++;
+  try {
+    if (closing) await closing;
+    if (hasOffscreen) return await detectViaOffscreen(text, lang);
+    await ensureFrame();
+    const res = (await browser.runtime.sendMessage({
+      type: NER_DETECT_OFFSCREEN,
+      text,
+      lang,
+    })) as NerDetectResponse | undefined;
+    return { detections: res?.detections ?? [], installed: res?.installed === true };
+  } finally {
+    inflight--;
+  }
+}
+
+/**
+ * Close the model's page (it asked: unused for NER_IDLE_MS), unless a request is on
+ * its way to it. Closing the page is what frees the model's memory.
+ */
+function closeModelPage(): void {
+  if (inflight > 0 || closing) return;
+  if (hasOffscreen) {
+    offscreenReady = null;
+    closing = chromeApi!.offscreen!.closeDocument().catch(() => {});
+  } else {
+    frame?.remove();
+    frame = null;
+    frameReady = null;
+    closing = Promise.resolve();
+  }
+  void closing.finally(() => { closing = null; });
 }
 
 export default defineBackground(() => {
@@ -221,6 +252,11 @@ export default defineBackground(() => {
       () => sendResponse({ installed: false }),
     );
     return true;
+  });
+
+  browser.runtime.onMessage.addListener((msg) => {
+    if ((msg as { type?: string })?.type === MSG.NER_IDLE) closeModelPage();
+    return false;
   });
 
   // Layer 3 NER dispatch from content scripts. Always fail-open to [].

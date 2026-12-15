@@ -18,4 +18,6 @@ export const MSG = {
   TOKEN_KEY: 'PII_TOKEN_KEY',
   /** content → background: is the names model installed? Answered from the cache, without loading it. */
   NER_STATUS: 'pii-airlock:ner:status',
+  /** names model's page → background: unused for NER_IDLE_MS, close me. */
+  NER_IDLE: 'pii-airlock:ner:idle',
 } as const;

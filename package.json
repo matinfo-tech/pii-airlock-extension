@@ -22,7 +22,7 @@
     "test": "bun test tests/",
     "eval": "bun scripts/airlock-eval.ts",
     "eval:sync": "bun scripts/sync-airlock-eval.ts",
-    "e2e": "bun scripts/build-fixtures.ts && WXT_NER_HOST=http://127.0.0.1:4799 wxt build && playwright test",
+    "e2e": "bun scripts/build-fixtures.ts && WXT_NER_HOST=http://127.0.0.1:4799 WXT_NER_IDLE_MS=3000 wxt build && playwright test",
     "postinstall": "wxt prepare",
     "store:assets": "bun scripts/store-promo.ts && bun scripts/store-compose.ts"
   },

@@ -8,6 +8,8 @@ import { startModelServer } from './model-server';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+declare const chrome: { runtime: { getContexts(f: { contextTypes: string[] }): Promise<unknown[]> } };
+
 const MODEL_DIR = '.cache/ner-model';
 const NAME = 'Oluwaseun Adeyemi-Okonkwo';
 const AUTO = { mode: 'auto', overrides: {} };
@@ -58,6 +60,19 @@ test('opt-in: download is verified, then an unlisted name is scrubbed', async ({
   await h.page.waitForTimeout(1000); // the content script has asked whether it is installed
   h.sent.length = 0;
   await h.page.fill('#prompt-textarea', `please ask ${NAME} to call back`);
+  await h.page.press('#prompt-textarea', 'Enter');
+  await expect.poll(() => h.sent.length, { timeout: 60_000 }).toBeGreaterThan(0);
+  expect(h.sent.join('')).toMatch(/<PERSON_\d+>/);
+  expect(h.sent.join('')).not.toContain('Adeyemi');
+
+  // Unused for a while (3 s in the e2e build), the model's page is closed, which
+  // frees the model. The next send opens it again and still waits for it.
+  const sw = h.context.serviceWorkers()[0]!;
+  const modelPages = () =>
+    sw.evaluate(async () => (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length);
+  await expect.poll(modelPages, { timeout: 20_000 }).toBe(0);
+  h.sent.length = 0;
+  await h.page.fill('#prompt-textarea', `and tell ${NAME} the time`);
   await h.page.press('#prompt-textarea', 'Enter');
   await expect.poll(() => h.sent.length, { timeout: 60_000 }).toBeGreaterThan(0);
   expect(h.sent.join('')).toMatch(/<PERSON_\d+>/);
