@@ -3,7 +3,7 @@
     "message": "PII Airlock"
   },
   "extDesc": {
-    "message": "Replaces personal data in your AI chat messages before they are sent."
+    "message": "Replaces personal data in your AI chat messages with placeholders before they are sent. Runs on your device. No account, no server."
   },
   "appName": {
     "message": "PII Airlock"

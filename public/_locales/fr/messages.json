@@ -3,7 +3,7 @@
     "message": "PII Airlock"
   },
   "extDesc": {
-    "message": "Remplace les données personnelles de vos messages avant leur envoi à une IA."
+    "message": "Remplace les données personnelles de vos messages à une IA par des repères avant l’envoi. Local, sans compte ni serveur."
   },
   "appName": {
     "message": "PII Airlock"

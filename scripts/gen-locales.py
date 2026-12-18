@@ -9,9 +9,11 @@ from locales_extra import EXTRA
 T = {
  # key: (en, fr, de)
  'extName': ('PII Airlock', 'PII Airlock', 'PII Airlock'),
- 'extDesc': ('Replaces personal data in your AI chat messages before they are sent.',
-             'Remplace les données personnelles de vos messages avant leur envoi à une IA.',
-             'Ersetzt personenbezogene Daten in Ihren KI-Chatnachrichten vor dem Senden.'),
+ # The Chrome Web Store summary (max 132 characters, tests/i18n.test.ts). It can only be
+ # changed by publishing a new version; keep docs/store/LISTING*.md in step.
+ 'extDesc': ('Replaces personal data in your AI chat messages with placeholders before they are sent. Runs on your device. No account, no server.',
+             'Remplace les données personnelles de vos messages à une IA par des repères avant l’envoi. Local, sans compte ni serveur.',
+             'Ersetzt personenbezogene Daten in Ihren KI-Chatnachrichten vor dem Senden durch Platzhalter. Lokal, ohne Konto und Server.'),
  'appName': ('PII Airlock', 'PII Airlock', 'PII Airlock'),
  'chipReplace': ('$1 will be replaced', '$1 sera remplacé', '$1 wird ersetzt'),
  'chipReview': ('$1 to review', '$1 à vérifier', '$1 zu prüfen'),

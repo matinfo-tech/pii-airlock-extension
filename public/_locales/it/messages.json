@@ -3,7 +3,7 @@
     "message": "PII Airlock"
   },
   "extDesc": {
-    "message": "Sostituisce i dati personali nei tuoi messaggi di chat con l’IA prima che vengano inviati."
+    "message": "Sostituisce i dati personali nei tuoi messaggi di chat con l’IA con segnaposto prima dell’invio. Locale, senza account né server."
   },
   "appName": {
     "message": "PII Airlock"
