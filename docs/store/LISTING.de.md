@@ -8,17 +8,17 @@ than the code does.
 Ersetzt personenbezogene Daten in Ihren KI-Chatnachrichten vor dem Senden durch Platzhalter. Lokal, ohne Konto und Server.
 
 ## Description
-PII Airlock ersetzt personenbezogene Daten in Ihren KI-Chatnachrichten vor dem Senden durch Platzhalter und zeigt die Antwort des Chats mit Ihren echten Werten an. Alles läuft in Ihrem Browser. Kein Konto, kein Server, keine Nutzungsstatistik.
+PII Airlock ersetzt personenbezogene Daten in Ihren KI-Chatnachrichten vor dem Senden durch Platzhalter und zeigt die Antwort des Chats anschließend mit Ihren echten Werten an. Alles läuft in Ihrem Browser. Kein Konto, kein Server, keine Nutzungsstatistik.
 
 Was erkannt wird
 - E-Mail-Adressen, Telefonnummern, Kartennummern, IBANs, IP- und Krypto-Adressen.
-- Ausweis-, Steuer- und Firmennummern aus der Schweiz, Frankreich, Deutschland, Italien, Spanien, dem Vereinigten Königreich und den USA, geprüft anhand ihrer Prüfziffer, wo es eine gibt.
+- Ausweis-, Steuer- und Firmennummern aus der Schweiz, Frankreich, Deutschland, Italien, Spanien, dem Vereinigten Königreich und den USA, geprüft anhand ihrer Prüfziffer, sofern vorhanden.
 - Geheimnisse: API-Schlüssel, Tokens, private Schlüssel sowie Passwörter in Konfigurationszeilen und Links.
 - Namen, auch in eingefügten Tabellen und Formularen und in Dateinamen.
-- Werte, die so geschrieben sind, dass sie einer Prüfung entgehen: „name [at] beispiel [dot] com“, versteckte oder ähnlich aussehende Zeichen, gesperrt geschriebene Buchstaben.
+- Werte, die so geschrieben sind, dass sie einer Prüfung entgehen: „name [at] beispiel [dot] com“, versteckte oder ähnlich aussehende Zeichen, Buchstaben mit Abständen dazwischen.
 
 So funktioniert es
-- Tippen oder fügen Sie eine Nachricht ein. Ein kleines Etikett neben dem Eingabefeld zeigt, was ersetzt wird.
+- Geben Sie eine Nachricht ein oder fügen Sie sie ein. Ein kleines Etikett neben dem Eingabefeld zeigt, was ersetzt wird.
 - Drücken Sie die Eingabetaste oder die Senden-Schaltfläche. Jeder Wert wird zu einem Platzhalter wie <EMAIL_ADDRESS_482913>. Ein einmal gefundener Name wird überall in der Nachricht ersetzt, und derselbe Wert behält für den Tag denselben Platzhalter, in allen Tabs.
 - Die Antwort des Chats wird mit Ihren echten Werten angezeigt, nur auf Ihrem Bildschirm.
 - Schlägt die Prüfung aus irgendeinem Grund fehl, wird die Nachricht nicht gesendet. Sie können sie bearbeiten oder ausdrücklich ungeprüft senden.
@@ -33,7 +33,7 @@ Modi
 - Listen „Nie ersetzen“ und „Immer ersetzen“ sowie Einstellungen pro Datentyp.
 
 Optional: bessere Namenserkennung
-Schalten Sie sie in den Einstellungen ein, um ein Modell herunterzuladen, das auf Ihrem Gerät läuft (etwa 181 MB, einmalig, aus einer festgelegten Hugging-Face-Version, Prüfsumme verifiziert). Es ist mehrsprachig und findet Namen, die eine Liste übersehen würde. Es prüft Ihren Text, während Sie beim Tippen pausieren, und das Senden wartet auf seine Antwort. Nach 10 Minuten ohne Nutzung wird es aus dem Arbeitsspeicher entfernt. Ihr Text ist nie Teil dieses Downloads.
+Schalten Sie sie in den Einstellungen ein, um ein Modell herunterzuladen, das auf Ihrem Gerät läuft (etwa 181 MB, einmalig, aus einer festgelegten Hugging-Face-Version, Prüfsumme verifiziert). Es ist mehrsprachig und findet Namen, die eine Liste übersehen würde. Es prüft Ihren Text, während Sie beim Tippen eine Pause machen, und das Senden wartet auf seine Antwort. Nach 10 Minuten ohne Nutzung wird es aus dem Arbeitsspeicher entfernt. Ihr Text ist nie Teil dieses Downloads.
 
 Datenschutz
 - Die Erweiterung sendet Ihren Text nirgendwohin. Die Chat-Website erhält nur die Nachricht mit Platzhaltern.

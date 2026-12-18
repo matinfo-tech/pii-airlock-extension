@@ -12,7 +12,7 @@ PII Airlock remplace les données personnelles de vos messages à une IA par des
 
 Ce qu’il détecte
 - Adresses e-mail, numéros de téléphone, numéros de carte, IBAN, adresses IP et crypto.
-- Numéros d’identité, fiscaux et d’entreprise de Suisse, de France, d’Allemagne, d’Italie, d’Espagne, du Royaume-Uni et des États-Unis, contrôlés par leur chiffre de contrôle quand ils en ont un.
+- Numéros d’identité, fiscaux et d’entreprise de Suisse, de France, d’Allemagne, d’Italie, d’Espagne, du Royaume-Uni et des États-Unis, vérifiés par leur chiffre de contrôle, le cas échéant.
 - Secrets : clés d’API, jetons, clés privées, et mots de passe dans des lignes de configuration et des liens.
 - Noms, aussi dans des tableaux et formulaires collés, et dans des noms de fichiers.
 - Valeurs écrites pour échapper à une vérification : « nom [at] exemple [dot] com », caractères cachés ou semblables, lettres espacées.
@@ -24,7 +24,7 @@ Comment ça marche
 - Si la vérification échoue pour une raison quelconque, le message n’est pas envoyé. Vous pouvez le modifier ou l’envoyer explicitement sans vérification.
 
 Fonctionne sur
-Les sites de chat IA les plus utilisés. La liste complète des sites pris en charge est tenue à jour sur la page du projet (lien sur cette fiche). Aucun autre site n’est touché.
+Les sites de chat IA les plus utilisés. La liste complète des sites pris en charge est tenue à jour sur la page du projet (lien sur cette fiche). Aucun autre site n’est concerné.
 
 Modes
 - Auto (par défaut) : remplace les données personnelles sans rien demander.
@@ -49,4 +49,4 @@ Langues de l’interface : anglais, français, allemand, espagnol, italien.
 On AMO, replace the "Fonctionne sur" paragraph above with:
 
 Fonctionne sur
-ChatGPT, Claude, Gemini, Microsoft Copilot (aussi dans Microsoft 365), Perplexity, Poe, Le Chat de Mistral et Euria d’Infomaniak (aussi dans kSuite). Aucun autre site n’est touché.
+ChatGPT, Claude, Gemini, Microsoft Copilot (aussi dans Microsoft 365), Perplexity, Poe, Le Chat de Mistral et Euria d’Infomaniak (aussi dans kSuite). Aucun autre site n’est concerné.

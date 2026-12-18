@@ -12,10 +12,10 @@ PII Airlock sustituye los datos personales de tus mensajes de chat con IA por ma
 
 Qué detecta
 - Correos electrónicos, números de teléfono, números de tarjeta, IBAN, direcciones IP y de criptomonedas.
-- Números de identidad, fiscales y de empresa de Suiza, Francia, Alemania, Italia, España, Reino Unido y Estados Unidos, comprobados con su dígito de control cuando lo tienen.
+- Números de identidad, fiscales y de empresa de Suiza, Francia, Alemania, Italia, España, Reino Unido y Estados Unidos, comprobados con su dígito de control, cuando lo tengan.
 - Secretos: claves de API, tokens, claves privadas y contraseñas en líneas de configuración y enlaces.
 - Nombres, también en tablas y formularios pegados, y en nombres de archivo.
-- Valores escritos para evitar una comprobación: «nombre [at] ejemplo [dot] com», caracteres ocultos o parecidos, letras separadas por espacios.
+- Valores introducidos para eludir una comprobación: «nombre [at] ejemplo [dot] com», caracteres ocultos o parecidos, letras separadas por espacios.
 
 Cómo funciona
 - Escribe o pega un mensaje. Una pequeña etiqueta junto al cuadro de texto muestra lo que se va a sustituir.
@@ -24,7 +24,7 @@ Cómo funciona
 - Si la comprobación falla por cualquier motivo, el mensaje no se envía. Puedes editarlo o enviarlo expresamente sin comprobar.
 
 Funciona en
-Los sitios de chat con IA más populares. La lista completa de sitios compatibles se mantiene actualizada en la página del proyecto (enlace en esta ficha). No se toca ningún otro sitio.
+Los sitios de chat con IA más populares. La lista completa de sitios compatibles se mantiene actualizada en la página del proyecto (enlace en esta ficha). No se modifica ningún otro sitio.
 
 Modos
 - Auto (predeterminado): sustituye los datos personales sin preguntar.
@@ -33,7 +33,7 @@ Modos
 - Listas «No sustituir nunca» y «Sustituir siempre», y ajustes por tipo de dato.
 
 Opcional: mejor detección de nombres
-Actívala en Ajustes para descargar un modelo que funciona en tu dispositivo (unos 181 MB, una sola vez, de una versión fijada de Hugging Face, con suma de comprobación verificada). Es multilingüe y encuentra nombres que una lista pasaría por alto. Revisa tu texto cuando haces una pausa al escribir, y el envío espera su respuesta. Se libera de la memoria tras 10 minutos sin uso. Tu texto nunca forma parte de esa descarga.
+Actívala en Ajustes para descargar un modelo que funciona en tu dispositivo (unos 181 MB, una sola vez, de una versión fijada de Hugging Face, con suma de comprobación verificada). Es multilingüe y encuentra nombres que una lista pasaría por alto. Analiza tu texto mientras haces una pausa al escribir, y el envío espera su respuesta. Se libera de la memoria tras 10 minutos sin uso. Tu texto nunca forma parte de esa descarga.
 
 Privacidad
 - La extensión no envía tu texto a ninguna parte. El sitio de chat solo recibe el mensaje con marcadores.
@@ -49,4 +49,4 @@ Idiomas de la interfaz: inglés, francés, alemán, español, italiano.
 On AMO, replace the "Funciona en" paragraph above with:
 
 Funciona en
-ChatGPT, Claude, Gemini, Microsoft Copilot (también en Microsoft 365), Perplexity, Poe, Le Chat de Mistral y Euria de Infomaniak (también en kSuite). No se toca ningún otro sitio.
+ChatGPT, Claude, Gemini, Microsoft Copilot (también en Microsoft 365), Perplexity, Poe, Le Chat de Mistral y Euria de Infomaniak (también en kSuite). No se modifica ningún otro sitio.

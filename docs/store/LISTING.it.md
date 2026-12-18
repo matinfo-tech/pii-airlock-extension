@@ -12,19 +12,19 @@ PII Airlock sostituisce i dati personali nei tuoi messaggi di chat con l’IA co
 
 Cosa rileva
 - Indirizzi email, numeri di telefono, numeri di carta, IBAN, indirizzi IP e di criptovalute.
-- Numeri d’identità, fiscali e d’impresa di Svizzera, Francia, Germania, Italia, Spagna, Regno Unito e Stati Uniti, verificati con la cifra di controllo quando ne hanno una.
+- Numeri d’identità, fiscali e d’impresa di Svizzera, Francia, Germania, Italia, Spagna, Regno Unito e Stati Uniti, verificati con la cifra di controllo, ove presente.
 - Segreti: chiavi API, token, chiavi private e password in righe di configurazione e link.
 - Nomi, anche in tabelle e moduli incollati, e nei nomi dei file.
-- Valori scritti per sfuggire a un controllo: «nome [at] esempio [dot] com», caratteri nascosti o simili, lettere spaziate.
+- Valori inseriti per eludere un controllo: «nome [at] esempio [dot] com», caratteri nascosti o simili, lettere spaziate.
 
 Come funziona
 - Scrivi o incolla un messaggio. Una piccola etichetta vicino alla casella di testo mostra cosa verrà sostituito.
 - Premi Invio o il pulsante di invio. Ogni valore diventa un segnaposto come <EMAIL_ADDRESS_482913>. Un nome trovato una volta viene sostituito in tutto il messaggio, e lo stesso valore mantiene lo stesso segnaposto per tutta la giornata, in tutte le schede.
 - La risposta della chat viene mostrata con i tuoi valori reali, solo sul tuo schermo.
-- Se il controllo non riesce per qualsiasi motivo, il messaggio non viene inviato. Puoi modificarlo o inviarlo esplicitamente senza controllo.
+- Se il controllo non va a buon fine per qualsiasi motivo, il messaggio non viene inviato. Puoi modificarlo o inviarlo esplicitamente senza controllo.
 
 Funziona su
-I siti di chat con IA più diffusi. L’elenco completo dei siti supportati è aggiornato sulla pagina del progetto (link in questa scheda). Nessun altro sito viene toccato.
+I siti di chat con IA più diffusi. L’elenco completo dei siti supportati è aggiornato sulla pagina del progetto (link in questa scheda). Nessun altro sito viene modificato.
 
 Modalità
 - Auto (predefinita): sostituisce i dati personali senza chiedere.
@@ -32,8 +32,8 @@ Modalità
 - Disattivato, disattivato per un sito e una pausa di 1 ora.
 - Liste «Non sostituire mai» e «Sostituisci sempre», e impostazioni per tipo di dato.
 
-Opzionale: rilevamento dei nomi migliore
-Attivalo nelle Impostazioni per scaricare un modello che funziona sul tuo dispositivo (circa 181 MB, una sola volta, da una versione fissata di Hugging Face, con checksum verificato). È multilingue e trova nomi che un elenco non coglierebbe. Controlla il tuo testo quando fai una pausa mentre scrivi, e l’invio attende la sua risposta. Viene rimosso dalla memoria dopo 10 minuti di inattività. Il tuo testo non fa mai parte di questo download.
+Opzionale: rilevamento più accurato dei nomi
+Attivalo nelle Impostazioni per scaricare un modello che funziona sul tuo dispositivo (circa 181 MB, una sola volta, da una versione fissata di Hugging Face, con checksum verificato). È multilingue e rileva nomi che un semplice elenco non riuscirebbe a individuare. Controlla il tuo testo quando fai una pausa mentre scrivi, e l’invio attende la sua risposta. Viene rimosso dalla memoria dopo 10 minuti di inattività. Il tuo testo non fa mai parte di questo download.
 
 Privacy
 - L’estensione non invia il tuo testo da nessuna parte. Il sito di chat riceve solo il messaggio con i segnaposto.
@@ -49,4 +49,4 @@ Lingue dell’interfaccia: inglese, francese, tedesco, spagnolo, italiano.
 On AMO, replace the "Funziona su" paragraph above with:
 
 Funziona su
-ChatGPT, Claude, Gemini, Microsoft Copilot (anche in Microsoft 365), Perplexity, Poe, Le Chat di Mistral ed Euria di Infomaniak (anche in kSuite). Nessun altro sito viene toccato.
+ChatGPT, Claude, Gemini, Microsoft Copilot (anche in Microsoft 365), Perplexity, Poe, Le Chat di Mistral ed Euria di Infomaniak (anche in kSuite). Nessun altro sito viene modificato.
