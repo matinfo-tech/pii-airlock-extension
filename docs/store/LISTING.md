@@ -13,38 +13,44 @@ License (AMO): MIT
 PII Airlock
 
 ## Summary (<= 132 chars for Chrome, <= 250 for AMO)
-Replaces personal data in your AI chat messages with placeholders before they are sent. On-device, no account, no server.
+Replaces personal data in your AI chat messages with placeholders before they are sent. Runs on your device. No account, no server.
 
 ## Description
 <!-- Chrome rejected a version that listed product names (keyword spam, ref Yellow Argon). Do not list brand names in the store description; they live in README.md and the host-permission justification. -->
-PII Airlock checks what you type in an AI chat and replaces personal data with placeholders before the message is sent. Everything runs in your browser. There is no account, no server and no analytics.
+PII Airlock replaces personal data in your AI chat messages with placeholders before the message is sent, then shows the chat's answer with your real values put back. Everything runs in your browser. There is no account, no server and no analytics.
+
+What it finds
+- Emails, phone numbers, card numbers, IBANs, IP and crypto addresses.
+- ID, tax and company numbers from Switzerland, France, Germany, Italy, Spain, the UK and the US, checked against their check digit where they have one.
+- Secrets: API keys, tokens, private keys, and passwords in config lines and links.
+- Names, also in pasted tables and forms, and in file names.
+- Values written to slip past a check: "name [at] example [dot] com", hidden or look-alike characters, spaced-out letters.
 
 How it works
-- Type or paste a message. A small chip near the message box shows how many items will be replaced.
-- Press Enter or the send button. Emails, phone numbers, card numbers, IBANs, national IDs, IP addresses, crypto addresses, secrets and names are replaced with placeholders such as <EMAIL_ADDRESS_482913>, also when written to slip past a check ("name [at] example [dot] com", hidden characters) and in pasted tables and forms.
-- A name found once is replaced everywhere in the message. The same value keeps the same placeholder across tabs during the day.
-- The chat's answer is shown with your real values put back, for display only.
+- Type or paste a message. A small chip near the message box shows what will be replaced.
+- Press Enter or the send button. Each value becomes a placeholder such as <EMAIL_ADDRESS_482913>. A name found once is replaced everywhere in the message, and the same value keeps the same placeholder for the day, in every tab.
+- The chat's answer is shown with your real values put back, on your screen only.
 - If the check fails for any reason, the message is not sent. You can edit it or explicitly send it unchecked.
 
 Works on
-The most popular AI chat websites. The full list of supported sites is kept up to date on the project page (see Homepage link). No other site is touched.
+The most popular AI chat websites. The full list of supported sites is kept up to date on the project page (see the Homepage link). No other site is touched.
 
 Modes
-- Auto (default): replaces sensitive data silently.
+- Auto (default): replaces personal data silently.
 - Review: shows what will be replaced before sending.
-- Off, per-site off, and a 1 hour pause.
-- Allow and deny lists, and per-type overrides.
+- Off, off for one site, and a 1 hour pause.
+- Allow and deny lists, and per-type settings.
 
-Optional better name detection
-Turn it on in Settings to download an on-device model (about 181 MB, once, from a pinned Hugging Face version, checksum verified). It is multilingual and catches unusual surnames. It checks your text while you pause typing, and a send waits for it. It is unloaded from memory after 10 minutes unused. Your text is never part of that download.
+Optional: better name detection
+Turn it on in Settings to download an on-device model (about 181 MB, once, from a pinned Hugging Face version, checksum verified). It is multilingual and catches names a list would miss. It checks your text while you pause typing, and a send waits for its answer. It is unloaded from memory after 10 minutes unused. Your text is never part of that download.
 
 Privacy
-- Your text never leaves your device.
-- Placeholder mappings live in memory for the tab, never on disk.
-- Permissions are limited to storage, scripting (Chrome/Edge, own script on the supported chat sites only) and the supported chat sites.
+- The extension never sends your text anywhere. The chat site receives only the message with placeholders.
+- The link between placeholders and real values is kept in memory for the tab and cleared when the browser closes. It is never written to disk.
+- Permissions: storage, the supported chat sites, and on Chrome and Edge also scripting (to protect chat tabs already open when the extension is installed or updated) and offscreen (to run the optional model outside the page).
 
 Limits
-Detection reduces risk but cannot guarantee that everything is found. File attachments, voice input and screenshots are not covered.
+Detection reduces the risk but cannot guarantee that everything is found. File attachments, images, voice input and screenshots are not checked.
 
 Interface languages: English, French, German, Spanish, Italian.
 

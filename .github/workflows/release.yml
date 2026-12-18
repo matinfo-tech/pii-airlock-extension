@@ -122,7 +122,8 @@ jobs:
         env:
           CHROME_API_VERSION: v2
           CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
-          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          # Public (it is in the store URL), so not a secret: logs show it unmasked.
+          CHROME_EXTENSION_ID: idpeabdpdnjmkdichciggghcggoblbjg
           CHROME_SERVICE_ACCOUNT_ACCESS_TOKEN: ${{ steps.gcp.outputs.access_token }}
           SUBMIT_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || '' }}
         run: bunx wxt submit ${SUBMIT_DRY:+--dry-run} --chrome-zip dist/*-chrome.zip
