@@ -8,7 +8,18 @@
   "appName": {
     "message": "PII Airlock"
   },
-  "chipReplace": {
+  "catalogLang": {
+    "message": "en"
+  },
+  "chipReplace_one": {
+    "message": "$p1$ will be replaced",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "chipReplace_other": {
     "message": "$p1$ will be replaced",
     "placeholders": {
       "p1": {
@@ -90,10 +101,15 @@
   "rowDontReplace": {
     "message": "Don’t replace again"
   },
-  "toastOne": {
-    "message": "1 item replaced"
+  "toastReplaced_one": {
+    "message": "$p1$ item replaced",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   },
-  "toastMany": {
+  "toastReplaced_other": {
     "message": "$p1$ items replaced",
     "placeholders": {
       "p1": {
@@ -192,7 +208,15 @@
   "popResume": {
     "message": "Resume now"
   },
-  "popScrubbed": {
+  "popScrubbed_one": {
+    "message": "$p1$ item replaced so far",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "popScrubbed_other": {
     "message": "$p1$ items replaced so far",
     "placeholders": {
       "p1": {

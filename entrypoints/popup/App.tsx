@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { MSG } from "~/lib/messages";
-import { t } from "~/lib/i18n";
+import { t, tn } from "~/lib/i18n";
 import type { Mode } from "~/lib/policy";
 import { isInstalled } from "~/lib/ner-model";
 import { MASTER_KEY } from "~/lib/token-key";
@@ -192,7 +192,7 @@ function App() {
       )}
 
       <footer>
-        <span>{t("popScrubbed", count)}</span>
+        <span>{tn("popScrubbed", count)}</span>
         <button className="link btn" onClick={clearAll} title={t("popClearHint")}>
           {cleared ? t("popCleared") : t("popClear")}
         </button>

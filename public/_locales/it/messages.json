@@ -8,7 +8,18 @@
   "appName": {
     "message": "PII Airlock"
   },
-  "chipReplace": {
+  "catalogLang": {
+    "message": "it"
+  },
+  "chipReplace_one": {
+    "message": "$p1$ verrà sostituito",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "chipReplace_other": {
     "message": "$p1$ verranno sostituiti",
     "placeholders": {
       "p1": {
@@ -90,10 +101,15 @@
   "rowDontReplace": {
     "message": "Non sostituire più"
   },
-  "toastOne": {
-    "message": "1 elemento sostituito"
+  "toastReplaced_one": {
+    "message": "$p1$ elemento sostituito",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   },
-  "toastMany": {
+  "toastReplaced_other": {
     "message": "$p1$ elementi sostituiti",
     "placeholders": {
       "p1": {
@@ -123,7 +139,7 @@
     "message": "Modifica messaggio"
   },
   "btnSendUnscanned": {
-    "message": "Invia senza controllo"
+    "message": "Invia senza controllare"
   },
   "popActive": {
     "message": "Protezione di questa pagina attiva"
@@ -192,7 +208,15 @@
   "popResume": {
     "message": "Riprendi ora"
   },
-  "popScrubbed": {
+  "popScrubbed_one": {
+    "message": "$p1$ elemento sostituito finora",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "popScrubbed_other": {
     "message": "$p1$ elementi sostituiti finora",
     "placeholders": {
       "p1": {
@@ -327,7 +351,7 @@
     "message": "Rilevamento dei nomi migliore"
   },
   "nerDesc": {
-    "message": "Trova nomi che l’elenco integrato può perdere, soprattutto in inglese, francese, tedesco, spagnolo, italiano, portoghese, olandese e cinese. Funziona su questo dispositivo. I tuoi messaggi non vengono mai inviati altrove; viene scaricato solo il file del modello, una volta, da huggingface.co (versione fissa, checksum verificato)."
+    "message": "Trova nomi che l’elenco integrato potrebbe tralasciare, soprattutto in inglese, francese, tedesco, spagnolo, italiano, portoghese, olandese e cinese. Funziona su questo dispositivo. I tuoi messaggi non vengono mai inviati altrove; viene scaricato solo il file del modello, una volta, da huggingface.co (versione fissa, checksum verificato)."
   },
   "langTitle": {
     "message": "Lingue"
