@@ -142,6 +142,11 @@ only changes for warn (no composer found), the one state with no field to mark. 
 `--bg --fg --accent --accent-fg --font --radius` on the shadow host; derived
 tones use `color-mix`. Keep copy short, no emoji, no gradients.
 
+**Logo and icons:** the masters are `assets/logo.png` and `assets/logo-orange.png`, copies of
+pii-airlock's `design/` (`bun run icons:sync`; `assets/SOURCE` records the commit). Never edit
+`public/icon/` or `public/icon-state/` by hand: `bun run icons` renders them. The store promo tiles
+come from the master too (`bun run store:assets`).
+
 ## Token format
 
 `<ENTITY_TYPE_N>` — e.g. `<EMAIL_ADDRESS_1>`, `<PERSON_2>`.
