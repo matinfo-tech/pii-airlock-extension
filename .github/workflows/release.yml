@@ -3,6 +3,8 @@ name: Release
 # Each store is a separate job behind its own GitHub Environment (add required
 # reviewers there = manual approval gate). One store failing never blocks the others.
 # Edge is built and zipped but not auto-submitted (upload manually for now).
+# No dependency cache here: a cache written by another run could change what
+# gets built and published.
 on:
   push:
     tags: ['v*.*.*']
@@ -43,6 +45,8 @@ jobs:
           git fetch origin main
           git merge-base --is-ancestor "$TAG" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
       - run: bun install --frozen-lockfile
       - run: bun run build:all
       - name: Release gate
@@ -85,22 +89,41 @@ jobs:
     runs-on: ubuntu-latest
     environment: chrome-web-store
     timeout-minutes: 15
+    # Chrome Web Store API v2, no stored key: GitHub's identity token for this
+    # job is exchanged (Workload Identity Federation) for a short-lived token of
+    # the service account registered in the store dashboard. Google only accepts
+    # it from this repository's chrome-web-store environment.
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
       - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-zips
           path: dist
+      - id: gcp
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.CHROME_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          access_token_lifetime: 900s
+          create_credentials_file: false
+          export_environment_variables: false
       - name: Submit to Chrome Web Store
         env:
+          CHROME_API_VERSION: v2
+          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
           CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
-          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
-          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
-          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          CHROME_SERVICE_ACCOUNT_ACCESS_TOKEN: ${{ steps.gcp.outputs.access_token }}
           SUBMIT_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || '' }}
         run: bunx wxt submit ${SUBMIT_DRY:+--dry-run} --chrome-zip dist/*-chrome.zip
 
@@ -114,6 +137,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
       - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
