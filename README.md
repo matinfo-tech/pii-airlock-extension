@@ -162,7 +162,7 @@ bun run e2e            # real-browser tests (Playwright)
 bun run zip            # package for store submission (zip:firefox, zip:edge, zip:all)
 bun run icons:sync     # copy the logo masters from a pii-airlock checkout (default ../pii-airlock)
 bun run icons          # render public/icon/ and public/icon-state/ from them (needs ImageMagick)
-bun run store:assets   # store promo tiles, and screenshots/ framed for the stores
+bun run store:assets   # store promo tiles, screenshots/ framed for the stores, GitHub social preview
 ```
 
 ### Building from source (store reviewers)
