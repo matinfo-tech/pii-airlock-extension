@@ -32,6 +32,16 @@ export function t(key: string, subs?: string | number | Array<string | number>):
   return msg;
 }
 
+/**
+ * Translate a count message: `${key}_one` or `${key}_other`, chosen by the plural rules
+ * of the catalogue actually in use (`catalogLang`), with `n` in $1. French treats 0 as
+ * singular ("0 élément"), English does not ("0 items").
+ */
+export function tn(key: string, n: number): string {
+  const form = new Intl.PluralRules(t('catalogLang')).select(n) === 'one' ? 'one' : 'other';
+  return t(`${key}_${form}`, n);
+}
+
 /** Friendly label for an entity type, e.g. EMAIL_ADDRESS → "Email address". */
 export function entityLabel(type: string): string {
   const key = `ent_${type}`;

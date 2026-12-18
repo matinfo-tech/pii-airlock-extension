@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Generate public/_locales/{en,fr,de,es,it}/messages.json (en/fr/de here, es/it in locales_extra.py).
 Placeholders: write $1 in a string; it becomes a named placeholder block.
+Plurals: write {'one': ..., 'other': ...}; it becomes `key_one` and `key_other`, picked by
+tn() in lib/i18n.ts with the plural rules of `catalogLang` (French 0 and 1 are 'one').
 Run: python3 scripts/gen-locales.py"""
 import json, re, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -15,17 +17,21 @@ T = {
              'Remplace les données personnelles de vos messages à une IA par des repères avant l’envoi. Local, sans compte ni serveur.',
              'Ersetzt personenbezogene Daten in Ihren KI-Chatnachrichten vor dem Senden durch Platzhalter. Lokal, ohne Konto und Server.'),
  'appName': ('PII Airlock', 'PII Airlock', 'PII Airlock'),
- 'chipReplace': ('$1 will be replaced', '$1 sera remplacé', '$1 wird ersetzt'),
+ # Language of this catalogue, for Intl.PluralRules (not shown to the user).
+ 'catalogLang': ('en', 'fr', 'de'),
+ 'chipReplace': ({'one': '$1 will be replaced', 'other': '$1 will be replaced'},
+                 {'one': '$1 sera remplacé', 'other': '$1 seront remplacés'},
+                 {'one': '$1 wird ersetzt', 'other': '$1 werden ersetzt'}),
  'chipReview': ('$1 to review', '$1 à vérifier', '$1 zu prüfen'),
  'chipNoticed': ('Noticed', 'Repéré', 'Erkannt'),
  'chipPaused': ('Paused', 'En pause', 'Pausiert'),
  'markerOn': ('PII Airlock protects this field: personal data is replaced before sending.', 'PII Airlock protège ce champ : les données personnelles sont remplacées avant l’envoi.', 'PII Airlock schützt dieses Feld: personenbezogene Daten werden vor dem Senden ersetzt.'),
  'markerPaused': ('PII Airlock is paused: this field is NOT protected.', 'PII Airlock est en pause : ce champ n’est PAS protégé.', 'PII Airlock ist pausiert: dieses Feld ist NICHT geschützt.'),
  'tabProtected': ('Protected', 'Protégé', 'Geschützt'),
- 'tabReload': ('Reload to protect', 'Recharger pour protéger', 'Neu laden zum Schützen'),
+ 'tabReload': ('Reload to protect', 'Recharger pour protéger', 'Neu laden, um zu schützen'),
  'markerReload': ('PII Airlock was updated. Click to reload this chat and stay protected.', 'PII Airlock a été mis à jour. Cliquez pour recharger ce chat et rester protégé.', 'PII Airlock wurde aktualisiert. Klicken, um diesen Chat neu zu laden und geschützt zu bleiben.'),
  'tabNotProtected': ('Not protected', 'Non protégé', 'Nicht geschützt'),
- 'tabChecking': ('Checking…', 'Vérification…', 'Prüfung…'),
+ 'tabChecking': ('Checking…', 'Vérification…', 'Wird geprüft…'),
  'panelLive': ('Replaced when you send', 'Remplacé à l’envoi', 'Wird beim Senden ersetzt'),
  'panelReview': ('Review before sending', 'À vérifier avant l’envoi', 'Vor dem Senden prüfen'),
  'panelAfter': ('Replaced in your last message', 'Remplacé dans votre dernier message', 'In Ihrer letzten Nachricht ersetzt'),
@@ -39,20 +45,21 @@ T = {
  'rowAllow': ('Never replace', 'Ne jamais remplacer', 'Nie ersetzen'),
  'rowAlways': ('Always replace', 'Toujours remplacer', 'Immer ersetzen'),
  'rowDontReplace': ('Don’t replace again', 'Ne plus remplacer', 'Nicht mehr ersetzen'),
- 'toastOne': ('1 item replaced', '1 élément remplacé', '1 Eintrag ersetzt'),
- 'toastMany': ('$1 items replaced', '$1 éléments remplacés', '$1 Einträge ersetzt'),
+ 'toastReplaced': ({'one': '$1 item replaced', 'other': '$1 items replaced'},
+                   {'one': '$1 élément remplacé', 'other': '$1 éléments remplacés'},
+                   {'one': '$1 Eintrag ersetzt', 'other': '$1 Einträge ersetzt'}),
  'toastDetails': ('Details', 'Détails', 'Details'),
  'namesSkipped': ('Name model still loading; only the built-in name list was used.',
                   'Modèle de noms en cours de chargement ; seule la liste intégrée a servi.',
                   'Namensmodell lädt noch; nur die eingebaute Namensliste wurde genutzt.'),
  'errTitle': ('Couldn’t check this message', 'Impossible de vérifier ce message', 'Nachricht konnte nicht geprüft werden'),
  'errBody': ('The check failed, so nothing is known about this text. It was not sent.',
-             'La vérification a échoué, on ne sait rien de ce texte. Il n’a pas été envoyé.',
-             'Die Prüfung ist fehlgeschlagen, der Inhalt ist unbekannt. Die Nachricht wurde nicht gesendet.'),
+             'La vérification a échoué ; on ne dispose donc d’aucune information sur ce texte. Il n’a pas été envoyé.',
+             'Die Prüfung ist fehlgeschlagen, daher ist über diesen Text nichts bekannt. Er wurde nicht gesendet.'),
  'failTitle': ('Couldn’t replace the sensitive data', 'Impossible de remplacer les données sensibles', 'Sensible Daten konnten nicht ersetzt werden'),
  'failBody': ('The editor didn’t accept the change, so the message was not sent. Edit it by hand to remove:',
-              'L’éditeur n’a pas accepté la modification, le message n’a pas été envoyé. Retirez à la main :',
-              'Der Editor hat die Änderung nicht übernommen, die Nachricht wurde nicht gesendet. Bitte manuell entfernen:'),
+              'L’éditeur n’a pas accepté la modification, le message n’a donc pas été envoyé. Modifiez-le manuellement pour supprimer :',
+              'Der Editor hat die Änderung nicht übernommen, daher wurde die Nachricht nicht gesendet. Bitte manuell entfernen:'),
  'btnEdit': ('Edit message', 'Modifier le message', 'Nachricht bearbeiten'),
  'btnSendUnscanned': ('Send unchecked', 'Envoyer sans vérifier', 'Ungeprüft senden'),
  # popup
@@ -74,15 +81,17 @@ T = {
  'modeOff': ('Off', 'Désactivé', 'Aus'),
  'modeOffHint': ('Checks nothing', 'Ne vérifie rien', 'Prüft nichts'),
  'popPause': ('Pause for 1 hour', 'Pause d’une heure', '1 Stunde pausieren'),
- 'popResume': ('Resume now', 'Reprendre', 'Jetzt fortsetzen'),
- 'popScrubbed': ('$1 items replaced so far', '$1 éléments remplacés à ce jour', 'Bisher $1 Einträge ersetzt'),
+ 'popResume': ('Resume now', 'Reprendre maintenant', 'Jetzt fortsetzen'),
+ 'popScrubbed': ({'one': '$1 item replaced so far', 'other': '$1 items replaced so far'},
+                 {'one': '$1 élément remplacé à ce jour', 'other': '$1 éléments remplacés à ce jour'},
+                 {'one': 'Bisher $1 Eintrag ersetzt', 'other': 'Bisher $1 Einträge ersetzt'}),
  'popClear': ('Clear session data', 'Effacer les données de session', 'Sitzungsdaten löschen'),
  'popClearHint': ('Forgets placeholders, your lists and the counter.', 'Oublie les repères, vos listes et le compteur.', 'Vergisst Platzhalter, Ihre Listen und den Zähler.'),
  'popCleared': ('Cleared', 'Effacé', 'Gelöscht'),
  'popNamesOn': ('Better name detection enabled', 'Détection des noms renforcée', 'Bessere Namenserkennung aktiv'),
  'popNamesOnSub': ('Runs on your device, nothing is sent out', 'Fonctionne sur votre appareil, rien n’est envoyé', 'Läuft auf Ihrem Gerät, nichts wird gesendet'),
  'popNamesOff': ('Name detection: basic', 'Détection des noms : de base', 'Namenserkennung: einfach'),
- 'popNamesOffSub': ('Unusual names can be missed', 'Les noms rares peuvent échapper', 'Ungewöhnliche Namen können fehlen'),
+ 'popNamesOffSub': ('Unusual names can be missed', 'Les noms inhabituels peuvent passer inaperçus', 'Ungewöhnliche Namen können übersehen werden'),
  'popNamesCta': ('Improve', 'Améliorer', 'Verbessern'),
  'popSettings': ('Settings', 'Réglages', 'Einstellungen'),
  # options
@@ -107,7 +116,7 @@ T = {
  'optAlwaysPh': ('e.g. Project Falcon', 'ex. Projet Faucon', 'z. B. Projekt Falke'),
  'optAdd': ('Add', 'Ajouter', 'Hinzufügen'),
  'optAsKind': ('Replace it as', 'Remplacer comme', 'Ersetzen als'),
- 'optInvalid': ('Needs at least 2 characters, including a letter or a digit.', 'Au moins 2 caractères, dont une lettre ou un chiffre.', 'Mindestens 2 Zeichen, mit einem Buchstaben oder einer Ziffer.'),
+ 'optInvalid': ('Needs at least 2 characters, including a letter or a digit.', 'Doit comporter au moins 2 caractères, dont une lettre ou un chiffre.', 'Muss mindestens 2 Zeichen lang sein, darunter ein Buchstabe oder eine Ziffer.'),
  'optConfirm': ('Confirm after sending', 'Confirmer après l’envoi', 'Nach dem Senden bestätigen'),
  'optConfirmHint': ('Show a short note when a message was sent with replacements.', 'Afficher une courte note quand un message a été envoyé avec des remplacements.', 'Kurzen Hinweis zeigen, wenn eine Nachricht mit Ersetzungen gesendet wurde.'),
  'optResetTitle': ('Reset settings?', 'Réinitialiser les réglages ?', 'Einstellungen zurücksetzen?'),
@@ -165,6 +174,21 @@ T = {
  'ent_ES_NIE': ('Spanish NIE', 'NIE espagnol', 'Span. NIE'),
 }
 
+PLURAL_FORMS = ('one', 'other')
+
+
+def entry(msg):
+    """One catalogue entry. chrome.i18n forbids bare $1: use named placeholders."""
+    if not re.search(r'\$\d', msg):
+        return {'message': msg}
+    ph = {}
+    def sub(m):
+        name = f'p{m.group(1)}'
+        ph[name] = {'content': f'${m.group(1)}'}
+        return f'${name}$'
+    return {'message': re.sub(r'\$(\d)', sub, msg), 'placeholders': ph}
+
+
 root = pathlib.Path(__file__).resolve().parent.parent / 'public' / '_locales'
 for lang in ['en', 'fr', 'de', 'es', 'it']:
     i = ['en', 'fr', 'de'].index(lang) if lang in ('en', 'fr', 'de') else -1
@@ -174,17 +198,12 @@ for lang in ['en', 'fr', 'de', 'es', 'it']:
     out = {}
     for k, vals in T.items():
         msg = vals[i] if i >= 0 else EXTRA[lang][k]
-        entry = {'message': msg}
-        # chrome.i18n forbids bare $1: use named placeholders
-        if re.search(r'\$\d', msg):
-            ph = {}
-            def sub(m):
-                name = f'p{m.group(1)}'
-                ph[name] = {'content': f'${m.group(1)}'}
-                return f'${name}$'
-            entry['message'] = re.sub(r'\$(\d)', sub, msg)
-            entry['placeholders'] = ph
-        out[k] = entry
+        if isinstance(msg, dict):
+            assert tuple(msg) == PLURAL_FORMS, (lang, k, tuple(msg))
+            for form in PLURAL_FORMS:
+                out[f'{k}_{form}'] = entry(msg[form])
+        else:
+            out[k] = entry(msg)
     d = root / lang
     d.mkdir(parents=True, exist_ok=True)
     (d / 'messages.json').write_text(json.dumps(out, ensure_ascii=False, indent=2) + '\n')

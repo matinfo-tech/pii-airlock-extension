@@ -8,8 +8,19 @@
   "appName": {
     "message": "PII Airlock"
   },
-  "chipReplace": {
+  "catalogLang": {
+    "message": "de"
+  },
+  "chipReplace_one": {
     "message": "$p1$ wird ersetzt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "chipReplace_other": {
+    "message": "$p1$ werden ersetzt",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -40,7 +51,7 @@
     "message": "Geschützt"
   },
   "tabReload": {
-    "message": "Neu laden zum Schützen"
+    "message": "Neu laden, um zu schützen"
   },
   "markerReload": {
     "message": "PII Airlock wurde aktualisiert. Klicken, um diesen Chat neu zu laden und geschützt zu bleiben."
@@ -49,7 +60,7 @@
     "message": "Nicht geschützt"
   },
   "tabChecking": {
-    "message": "Prüfung…"
+    "message": "Wird geprüft…"
   },
   "panelLive": {
     "message": "Wird beim Senden ersetzt"
@@ -90,10 +101,15 @@
   "rowDontReplace": {
     "message": "Nicht mehr ersetzen"
   },
-  "toastOne": {
-    "message": "1 Eintrag ersetzt"
+  "toastReplaced_one": {
+    "message": "$p1$ Eintrag ersetzt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   },
-  "toastMany": {
+  "toastReplaced_other": {
     "message": "$p1$ Einträge ersetzt",
     "placeholders": {
       "p1": {
@@ -111,13 +127,13 @@
     "message": "Nachricht konnte nicht geprüft werden"
   },
   "errBody": {
-    "message": "Die Prüfung ist fehlgeschlagen, der Inhalt ist unbekannt. Die Nachricht wurde nicht gesendet."
+    "message": "Die Prüfung ist fehlgeschlagen, daher ist über diesen Text nichts bekannt. Er wurde nicht gesendet."
   },
   "failTitle": {
     "message": "Sensible Daten konnten nicht ersetzt werden"
   },
   "failBody": {
-    "message": "Der Editor hat die Änderung nicht übernommen, die Nachricht wurde nicht gesendet. Bitte manuell entfernen:"
+    "message": "Der Editor hat die Änderung nicht übernommen, daher wurde die Nachricht nicht gesendet. Bitte manuell entfernen:"
   },
   "btnEdit": {
     "message": "Nachricht bearbeiten"
@@ -192,7 +208,15 @@
   "popResume": {
     "message": "Jetzt fortsetzen"
   },
-  "popScrubbed": {
+  "popScrubbed_one": {
+    "message": "Bisher $p1$ Eintrag ersetzt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "popScrubbed_other": {
     "message": "Bisher $p1$ Einträge ersetzt",
     "placeholders": {
       "p1": {
@@ -219,7 +243,7 @@
     "message": "Namenserkennung: einfach"
   },
   "popNamesOffSub": {
-    "message": "Ungewöhnliche Namen können fehlen"
+    "message": "Ungewöhnliche Namen können übersehen werden"
   },
   "popNamesCta": {
     "message": "Verbessern"
@@ -291,7 +315,7 @@
     "message": "Ersetzen als"
   },
   "optInvalid": {
-    "message": "Mindestens 2 Zeichen, mit einem Buchstaben oder einer Ziffer."
+    "message": "Muss mindestens 2 Zeichen lang sein, darunter ein Buchstabe oder eine Ziffer."
   },
   "optConfirm": {
     "message": "Nach dem Senden bestätigen"

@@ -8,7 +8,18 @@
   "appName": {
     "message": "PII Airlock"
   },
-  "chipReplace": {
+  "catalogLang": {
+    "message": "es"
+  },
+  "chipReplace_one": {
+    "message": "$p1$ se sustituirá",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "chipReplace_other": {
     "message": "$p1$ se sustituirán",
     "placeholders": {
       "p1": {
@@ -90,10 +101,15 @@
   "rowDontReplace": {
     "message": "No volver a sustituir"
   },
-  "toastOne": {
-    "message": "1 elemento sustituido"
+  "toastReplaced_one": {
+    "message": "$p1$ elemento sustituido",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   },
-  "toastMany": {
+  "toastReplaced_other": {
     "message": "$p1$ elementos sustituidos",
     "placeholders": {
       "p1": {
@@ -132,7 +148,7 @@
     "message": "No hay chat de IA en esta página."
   },
   "popNoComposer": {
-    "message": "No se encontró el cuadro de chat. No protegido aquí."
+    "message": "No se ha encontrado ningún cuadro de chat. Aquí no está protegido."
   },
   "popUnsupported": {
     "message": "No activo en este sitio"
@@ -192,7 +208,15 @@
   "popResume": {
     "message": "Reanudar ahora"
   },
-  "popScrubbed": {
+  "popScrubbed_one": {
+    "message": "$p1$ elemento sustituido hasta ahora",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "popScrubbed_other": {
     "message": "$p1$ elementos sustituidos hasta ahora",
     "placeholders": {
       "p1": {
@@ -219,7 +243,7 @@
     "message": "Detección de nombres: básica"
   },
   "popNamesOffSub": {
-    "message": "Pueden pasar nombres poco comunes"
+    "message": "Los nombres poco comunes pueden pasar desapercibidos"
   },
   "popNamesCta": {
     "message": "Mejorar"
@@ -291,13 +315,13 @@
     "message": "Sustituir como"
   },
   "optInvalid": {
-    "message": "Necesita al menos 2 caracteres, incluida una letra o un dígito."
+    "message": "Debe tener al menos 2 caracteres, incluida una letra o un dígito."
   },
   "optConfirm": {
     "message": "Confirmar tras el envío"
   },
   "optConfirmHint": {
-    "message": "Muestra una nota breve cuando se envió un mensaje con sustituciones."
+    "message": "Mostrar una nota breve cuando se haya enviado un mensaje con sustituciones."
   },
   "optResetTitle": {
     "message": "¿Restablecer los ajustes?"
@@ -306,7 +330,7 @@
     "message": "El modo de protección, las opciones por tipo y «Confirmar tras el envío» vuelven a sus valores predeterminados. Se conservan tus listas y el modelo de nombres."
   },
   "badgeNoComposer": {
-    "message": "PII Airlock: no se encontró el cuadro de chat en esta página. NO protegido aquí."
+    "message": "PII Airlock: no se ha encontrado ningún cuadro de chat en esta página. Aquí NO está protegido."
   },
   "optEmpty": {
     "message": "Aún no hay nada."
@@ -321,7 +345,7 @@
     "message": "Guardado"
   },
   "optFooter": {
-    "message": "Código abierto. Tu texto nunca sale de tu navegador."
+    "message": "Tu texto nunca sale de tu navegador."
   },
   "nerTitle": {
     "message": "Mejor detección de nombres"

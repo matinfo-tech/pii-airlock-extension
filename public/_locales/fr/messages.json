@@ -8,8 +8,19 @@
   "appName": {
     "message": "PII Airlock"
   },
-  "chipReplace": {
+  "catalogLang": {
+    "message": "fr"
+  },
+  "chipReplace_one": {
     "message": "$p1$ sera remplacé",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "chipReplace_other": {
+    "message": "$p1$ seront remplacés",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -90,10 +101,15 @@
   "rowDontReplace": {
     "message": "Ne plus remplacer"
   },
-  "toastOne": {
-    "message": "1 élément remplacé"
+  "toastReplaced_one": {
+    "message": "$p1$ élément remplacé",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   },
-  "toastMany": {
+  "toastReplaced_other": {
     "message": "$p1$ éléments remplacés",
     "placeholders": {
       "p1": {
@@ -111,13 +127,13 @@
     "message": "Impossible de vérifier ce message"
   },
   "errBody": {
-    "message": "La vérification a échoué, on ne sait rien de ce texte. Il n’a pas été envoyé."
+    "message": "La vérification a échoué ; on ne dispose donc d’aucune information sur ce texte. Il n’a pas été envoyé."
   },
   "failTitle": {
     "message": "Impossible de remplacer les données sensibles"
   },
   "failBody": {
-    "message": "L’éditeur n’a pas accepté la modification, le message n’a pas été envoyé. Retirez à la main :"
+    "message": "L’éditeur n’a pas accepté la modification, le message n’a donc pas été envoyé. Modifiez-le manuellement pour supprimer :"
   },
   "btnEdit": {
     "message": "Modifier le message"
@@ -190,9 +206,17 @@
     "message": "Pause d’une heure"
   },
   "popResume": {
-    "message": "Reprendre"
+    "message": "Reprendre maintenant"
   },
-  "popScrubbed": {
+  "popScrubbed_one": {
+    "message": "$p1$ élément remplacé à ce jour",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "popScrubbed_other": {
     "message": "$p1$ éléments remplacés à ce jour",
     "placeholders": {
       "p1": {
@@ -219,7 +243,7 @@
     "message": "Détection des noms : de base"
   },
   "popNamesOffSub": {
-    "message": "Les noms rares peuvent échapper"
+    "message": "Les noms inhabituels peuvent passer inaperçus"
   },
   "popNamesCta": {
     "message": "Améliorer"
@@ -291,7 +315,7 @@
     "message": "Remplacer comme"
   },
   "optInvalid": {
-    "message": "Au moins 2 caractères, dont une lettre ou un chiffre."
+    "message": "Doit comporter au moins 2 caractères, dont une lettre ou un chiffre."
   },
   "optConfirm": {
     "message": "Confirmer après l’envoi"

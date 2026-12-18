@@ -6,7 +6,7 @@
  * reads as part of each chat instead of a foreign overlay.
  */
 
-import { t, entityLabel } from '../i18n';
+import { t, tn, entityLabel } from '../i18n';
 import { applyTheme, sampleTheme } from './theme';
 import { locateFrame } from './frame';
 
@@ -357,7 +357,7 @@ class Shield {
     } else if (this.checking) {
       label = t('tabChecking');
     } else if (n > 0) {
-      label = t(s.mode === 'review' ? 'chipReview' : 'chipReplace', n);
+      label = s.mode === 'review' ? t('chipReview', n) : tn('chipReplace', n);
     } else if (hasList) {
       label = t('chipNoticed'); muted = true;
     } else {
@@ -533,7 +533,7 @@ class Shield {
     el_.setAttribute('role', 'status');
     el_.append(icon('check'));
     const text = el('div');
-    text.append(document.createTextNode(t(items.length === 1 ? 'toastOne' : 'toastMany', items.length)));
+    text.append(document.createTextNode(tn('toastReplaced', items.length)));
     if (note) text.append(el('div', 'sub', note));
     el_.append(text, button('link', t('toastDetails'), () => {
       this.dismissToast();
