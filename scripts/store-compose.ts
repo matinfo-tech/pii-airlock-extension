@@ -21,11 +21,11 @@ const browser = await chromium.launch();
 for (const s of SHOTS) {
   const [w, h] = s.box;
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.setContent(`<!doctype html><body style="margin:0;width:1280px;height:800px;background:#0f1b33;
+  await page.setContent(`<!doctype html><body style="margin:0;width:1280px;height:800px;background:#0f172a;
     font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center">
     <div style="font-size:40px;font-weight:700;letter-spacing:-0.01em;margin:0 0 40px">${s.caption}</div>
     <img src="${b64(s.file)}" style="width:${w}px;height:${h}px;object-fit:${s.top ? 'cover' : 'contain'};object-position:${s.top ? 'top' : 'center'};
-      border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45)">
+      border-radius:4px;outline:1px solid #334155">
     </body>`);
   await page.screenshot({ path: `store-assets/chrome/${s.out}.png` });
   await page.close();
