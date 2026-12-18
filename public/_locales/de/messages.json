@@ -3,7 +3,7 @@
     "message": "PII Airlock"
   },
   "extDesc": {
-    "message": "Ersetzt personenbezogene Daten in Ihren KI-Chatnachrichten vor dem Senden."
+    "message": "Ersetzt personenbezogene Daten in Ihren KI-Chatnachrichten vor dem Senden durch Platzhalter. Lokal, ohne Konto und Server."
   },
   "appName": {
     "message": "PII Airlock"

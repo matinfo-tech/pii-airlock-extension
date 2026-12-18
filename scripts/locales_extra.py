@@ -4,7 +4,7 @@ Same keys and $1 placeholders as the main table in gen-locales.py."""
 
 ES = {
  'extName': 'PII Airlock',
- 'extDesc': 'Sustituye los datos personales de tus mensajes de chat con IA antes de enviarlos.',
+ 'extDesc': 'Sustituye los datos personales de tus mensajes de chat con IA por marcadores antes de enviarlos. Local, sin cuenta ni servidor.',
  'appName': 'PII Airlock',
  'chipReplace': '$1 se sustituirán',
  'chipReview': '$1 por revisar',
@@ -147,7 +147,7 @@ ES = {
 
 IT = {
  'extName': 'PII Airlock',
- 'extDesc': 'Sostituisce i dati personali nei tuoi messaggi di chat con l’IA prima che vengano inviati.',
+ 'extDesc': 'Sostituisce i dati personali nei tuoi messaggi di chat con l’IA con segnaposto prima dell’invio. Locale, senza account né server.',
  'appName': 'PII Airlock',
  'chipReplace': '$1 verranno sostituiti',
  'chipReview': '$1 da controllare',

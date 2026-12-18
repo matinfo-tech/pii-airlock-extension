@@ -18,6 +18,22 @@ describe('i18n catalogues', () => {
     });
   }
 
+  it('the manifest description fits the Chrome Web Store summary (132 characters) in every language', () => {
+    for (const lang of readdirSync('public/_locales')) {
+      const desc = load(lang).extDesc!.message;
+      expect({ lang, length: desc.length, ok: desc.length <= 132 }).toEqual({ lang, length: desc.length, ok: true });
+    }
+  });
+
+  it('each store listing summary is the manifest description of its language', () => {
+    for (const lang of readdirSync('public/_locales')) {
+      const file = lang === 'en' ? 'docs/store/LISTING.md' : `docs/store/LISTING.${lang}.md`;
+      const section = readFileSync(file, 'utf8').split(/^## Summary.*$/m)[1]!.replace(/<!--[\s\S]*?-->/g, '');
+      const summary = section.split('\n').find((line) => line.trim() !== '');
+      expect({ lang, summary }).toEqual({ lang, summary: load(lang).extDesc!.message });
+    }
+  });
+
   it('every t("key") used in source exists in en', () => {
     const files: string[] = [];
     const walk = (d: string) => {
